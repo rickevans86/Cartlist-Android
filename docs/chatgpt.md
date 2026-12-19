@@ -47,3 +47,5 @@ GitHub Actions run 50479968570 passed the UI regressions, Firebase emulator rule
 ## v1.3.1 — BCF price import fix
 
 ChatGPT inspected both reported BCF pages in a browser on 2026-12-20. Their Product/Offer data uses a priceSpecification array (chair AUD 49.99, gazebo AUD 99.99 current and AUD 299.99 StrikethroughPrice). ProductImporter now accepts object and array price specifications, excludes non-current/member/per-unit specs, rejects distinct ambiguous active prices, preserves direct offer prices and labels BCF as the shop. Added JVM end-to-end parser fixtures based on the observed markup, including both products, ambiguous prices, member and old prices, and ordinary offers. Price import and Update prices share the parser. CI pending; actual Android HTTP fetch behavior remains unverified.
+
+CI run 50548454487 passed UI regressions, Firebase emulator rules, JVM BCF parser tests and Android compilation. v1.3.1 APK and checksum published and verified. Android on-device BCF HTTP fetch still requires user testing.
