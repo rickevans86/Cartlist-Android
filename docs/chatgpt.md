@@ -54,3 +54,5 @@ CI run 50548454487 passed UI regressions, Firebase emulator rules, JVM BCF parse
 ## v1.3.2 — permanent release signing
 
 ChatGPT configured the main workflow to assemble an unsigned release APK, verify signing with a disposable CI key (never published), sign with a stable PKCS12 key from GitHub Actions secrets, verify signature and pinned certificate SHA-256, and publish only that signed APK. Missing/mismatched keys block publication. Added Windows owner setup script and migration guide; keytool disposable local generation/export, YAML parsing and Bash syntax checked. GitHub connector cannot set secrets and local GitHub CLI is unauthenticated; owner must generate/retain the actual key and upload secrets using the script. Actual signed release and real-device upgrade pending.
+
+Run 50554827273 passed UI, emulator, JVM, unsigned release APK compilation and disposable-key signing including wrong-fingerprint rejection. Production signing step failed; release publication skipped, as expected before owner provisions credentials. No signed release was published.
