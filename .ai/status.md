@@ -26,6 +26,9 @@ CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50478001887
 Firebase setup instructions: docs/firebase-setup.md. Rules: firestore.rules.
 
 
-| Google Drive first-run connection and device-only remembered unlock | Implemented; mock UI passed; Android CI and provider testing pending | ChatGPT |
+| Google Drive first-run connection and device-only remembered unlock | CI tests and Android build passed; v1.3.0 published; provider testing pending | ChatGPT |
 
 Next for v1.3.0: install on two Android devices, connect a writable shared Drive file directly at setup, verify wrong-password retry, restart/offline auto-unlock and Lock/Forget behavior. Verify two-way sync and existing conflicts.
+
+Release: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.3.0
+CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50479968570
