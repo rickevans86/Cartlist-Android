@@ -19,3 +19,5 @@ avoids artifact upload quota and supports a configured runner label. Initial
 distribution is debug-signed; stable signing is a follow-up.
 
 Initial GitHub CI run failed in Android SDK setup because the action defaults to a retired `tools` package. ChatGPT replaced that default with explicit platform-tools, Android API 35 and Build Tools 34.0.0 packages and triggered a new run.
+
+The corrected GitHub Actions run completed unit tests, Android compilation and release publication successfully. v1.0.0 includes the debug APK and SHA-256 checksum. Device/provider validation and stable signing remain pending.
