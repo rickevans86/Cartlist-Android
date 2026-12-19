@@ -9,6 +9,7 @@
 | Sync decision, encrypted conflict backups | Implemented; provider validation pending | ChatGPT |
 | GitHub CI and APK release workflow | Passed; v1.0.0 APK and checksum published | ChatGPT |
 | Android device and real Drive end-to-end testing | Pending | Unassigned |
+| Android Share target and linked-price refresh | Implemented; UI logic tests passed; Android build pending | ChatGPT |
 | Stable release signing and upgrade validation | Pending | Unassigned |
 
 Next: install the published v1.0.0 debug APK, test offline creation,

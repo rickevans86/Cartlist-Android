@@ -25,6 +25,8 @@ public class MainActivity extends Activity {
     private Database db;
     private android.content.SharedPreferences prefs;
     private final ExecutorService io=Executors.newSingleThreadExecutor();
+    private final ExecutorService priceNetwork=Executors.newSingleThreadExecutor();
+    private final java.util.ArrayDeque<String> sharedLinks=new java.util.ArrayDeque<>();
     private byte[] csvPending;
     private String conflictRemote="",conflictLocal="";
     @Override public void onCreate(Bundle saved){
@@ -50,10 +52,29 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest r){if(HOME.equals(r.getUrl().toString()))return false;if(r.isForMainFrame())openExternal(r.getUrl().toString());return true;}
         });
         if(Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);web.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});}
-        setContentView(web);web.loadUrl(HOME);
+        setContentView(web);receiveShare(getIntent());web.loadUrl(HOME);
+    }
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);receiveShare(intent);}
+    private void receiveShare(Intent intent){
+        if(intent==null||!Intent.ACTION_SEND.equals(intent.getAction()))return;
+        String link=null;
+        try{
+            CharSequence text=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+            if(text!=null)link=SharedLink.extract(text.toString());
+            if(link==null&&intent.getClipData()!=null&&intent.getClipData().getItemCount()>0){
+                CharSequence clip=intent.getClipData().getItemAt(0).getText();
+                if(clip!=null)link=SharedLink.extract(clip.toString());
+            }
+            if(link==null){String subject=intent.getStringExtra(Intent.EXTRA_SUBJECT);if(subject!=null)link=SharedLink.extract(subject);}
+        }catch(RuntimeException ignored){}
+        // Consume the share intent so launch/recreation does not replay it.
+        intent.setAction(Intent.ACTION_MAIN);intent.removeExtra(Intent.EXTRA_TEXT);intent.removeExtra(Intent.EXTRA_SUBJECT);intent.setClipData(null);
+        if(link!=null){synchronized(this){if(!sharedLinks.contains(link)&&sharedLinks.size()<20)sharedLinks.addLast(link);}
+            if(web!=null)web.evaluateJavascript("window.onNativeShare && window.onNativeShare()",null);
+        }
     }
     @Override protected void onResume(){super.onResume();if(web!=null)web.postDelayed(()->web.evaluateJavascript("window.onNativeResume && window.onNativeResume()",null),450);}
-    @Override protected void onDestroy(){synchronized(this){db.lock();}io.shutdownNow();if(web!=null){web.removeJavascriptInterface("CartlistAndroid");web.destroy();}super.onDestroy();}
+    @Override protected void onDestroy(){synchronized(this){db.lock();}io.shutdownNow();priceNetwork.shutdownNow();if(web!=null){web.removeJavascriptInterface("CartlistAndroid");web.destroy();}super.onDestroy();}
     void openExternal(String link){runOnUiThread(()->{try{Uri u=Uri.parse(link);if("https".equalsIgnoreCase(u.getScheme())||"http".equalsIgnoreCase(u.getScheme()))startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception ignored){}});}
     private JSONObject result(boolean ok,String msg){try{return new JSONObject().put("ok",ok).put("message",msg);}catch(Exception e){throw new RuntimeException(e);}}
     private String failure(Exception e){return result(false,e instanceof javax.crypto.AEADBadTagException?"Wrong password, or the encrypted file was damaged.":e.getMessage()==null?"Operation failed.":e.getMessage()).toString();}
@@ -169,6 +190,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String localMode(){synchronized(MainActivity.this){disconnect();return result(true,"Local-only mode enabled.").toString();}}
         @JavascriptInterface public String syncNow(){synchronized(MainActivity.this){try{return sync(true).toString();}catch(Exception e){return failure(e);}}}
         @JavascriptInterface public String resolveConflict(String choice){synchronized(MainActivity.this){try{return resolve(choice).toString();}catch(Exception e){return failure(e);}}}
+        @JavascriptInterface public boolean hasSharedLink(){synchronized(MainActivity.this){return !sharedLinks.isEmpty();}}
+        @JavascriptInterface public String takeSharedLink(){synchronized(MainActivity.this){String link=sharedLinks.pollFirst();return link==null?"":link;}}
+        @JavascriptInterface public void refreshPrice(String requestId,String url){
+            if(requestId==null||requestId.length()>100||url==null||url.length()>4096)return;
+            priceNetwork.execute(()->{
+                JSONObject payload;
+                try{payload=ProductImporter.get(url).put("ok",true);}catch(Exception e){payload=result(false,"Could not read this product page.");}
+                String raw=payload.toString();
+                runOnUiThread(()->{if(web!=null&&!isFinishing()&&!isDestroyed())web.evaluateJavascript("window.nativePriceResult && window.nativePriceResult("+JSONObject.quote(requestId)+","+JSONObject.quote(raw)+")",null);});
+            });
+        }
         @JavascriptInterface public String importProduct(String url){try{return ProductImporter.get(url).put("ok",true).toString();}catch(Exception e){return failure(e);}}
         @JavascriptInterface public void openLink(String url){openExternal(url);}
     }

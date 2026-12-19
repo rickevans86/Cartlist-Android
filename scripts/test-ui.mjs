@@ -1,0 +1,21 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const html=fs.readFileSync(new URL('../app/src/main/assets/index.html',import.meta.url),'utf8');
+const js=html.split('<script>')[1].split('</script>')[0];
+let data=null, queue=['https://shop.example.com/item'], jobs=[], deferred=[], nodes=new Map();
+const mock=()=>({value:'',textContent:'',innerHTML:'',open:false,children:[],classList:{toggle(){},add(){},remove(){}},showModal(){this.open=true},close(){this.open=false;this.events?.close?.()},addEventListener(event,fn){(this.events??={})[event]=fn},append(...xs){this.children.push(...xs)},focus(){},setCustomValidity(){},reportValidity(){}});
+const node=id=>{if(!nodes.has(id))nodes.set(id,mock());return nodes.get(id)};
+const native={status:()=>JSON.stringify({exists:!!data,mode:'local',hasBackup:false}),hasSharedLink:()=>queue.length>0,takeSharedLink:()=>queue.shift()||'',unlock:(p,initial)=>{data??=JSON.parse(initial);return JSON.stringify({ok:true,data})},save:s=>{data=JSON.parse(s);return '{"ok":true}'},importProduct:url=>JSON.stringify({ok:true,item:{url,name:'Milk',shop:'Coles',price:3.5,currency:'AUD',qty:1},warning:''}),refreshPrice:(token,url)=>jobs.push({token,url})};
+const ctx=vm.createContext({window:{CartlistAndroid:native},document:{getElementById:node,querySelectorAll:()=>[],addEventListener(){},createElement:mock},crypto:globalThis.crypto,URL,Intl,console,confirm:()=>true,setTimeout:fn=>{deferred.push(fn);return deferred.length},clearTimeout(){},setInterval(){}});
+const run=s=>vm.runInContext(s,ctx);
+run(js);assert.equal(node('lockError').textContent,'Unlock Cartlist to add the shared product link.');assert.equal(queue.length,1);
+node('password').value=node('confirmPassword').value='test password 123';node('unlockForm').onsubmit({preventDefault(){}});deferred.shift()();assert.equal(queue.length,0);assert.equal(run('unlocked'),true);deferred.shift()();await Promise.resolve();await Promise.resolve();assert.equal(node('editor').open,true);assert.equal(node('name').value,'Milk');
+node('itemForm').onsubmit({preventDefault(){}});assert.equal(data.lists[0].items[0].price,3.5);
+function refresh(result,price,needle){node('updatePrices').onclick();const job=jobs.at(-1);ctx.window.nativePriceResult(job.token,JSON.stringify(result));assert.equal(data.lists[0].items[0].price,price);assert.match(node('priceStatus').textContent,needle);node('cancelPrices').onclick()}
+refresh({ok:true,refreshSafe:true,item:{price:4.25,currency:'AUD'}},4.25,/1 updated/);
+refresh({ok:true,refreshSafe:false,item:{price:1,currency:'AUD'}},4.25,/1 skipped/);
+refresh({ok:true,refreshSafe:true,item:{price:1,currency:'USD'}},4.25,/1 skipped/);
+refresh({ok:false,message:'Shop could not be read'},4.25,/1 skipped/);
+node('updatePrices').onclick();let job=jobs.at(-1);node('cancelPrices').onclick();ctx.window.nativePriceResult(job.token,JSON.stringify({ok:true,refreshSafe:true,item:{price:1,currency:'AUD'}}));assert.equal(data.lists[0].items[0].price,4.25);assert.match(node('priceStatus').textContent,/Cancelled/);node('cancelPrices').onclick();
+console.log('Share, unlock, import, save, price updates, uncertain prices, currency mismatch, failure and cancellation passed');

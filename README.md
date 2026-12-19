@@ -66,3 +66,9 @@ CSV export is intentionally plaintext and separate from the encrypted database. 
 - Sync-decision logic passed tests for equal, changed, conflict and read-only states.
 - JavaScript syntax and a mock Android bridge test for first setup, saving, named list isolation, switching and locking passed.
 - Android Gradle build, Android WebView runtime, file picker, retailer imports and actual Drive read/write have **not** been verified on Android in this environment (Android SDK/Gradle unavailable). The included GitHub Actions workflow runs JVM unit tests and builds a debug APK.
+
+## Share from another app and update prices (v1.1.0)
+
+On a product page in your Android browser, tap Share and choose **Cartlist**. Unlock if prompted, review the imported details and shopping list, then Save item. If the website cannot be read, the link remains available for manual entry. Unsaved shared URLs are queued in memory while Cartlist is running.
+
+Tap **Update prices** in the selected shopping list to check its linked products. Cartlist changes only prices with a reliable exact offer and matching currency, preserves existing prices for unsuccessful/ambiguous results, shows progress and a per-product summary, and supports cancellation. Real shop prices still depend on the retailer exposing usable metadata.

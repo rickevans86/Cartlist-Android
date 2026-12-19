@@ -31,6 +31,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test Android UI logic
+        run: node scripts/test-ui.mjs
       - name: Test and build
         run: gradle --no-daemon testDebugUnitTest assembleDebug
       - name: Publish APK to GitHub Releases
@@ -55,4 +60,4 @@ jobs:
           fi
           gh release create "$tag" "$apk" "$apk.sha256" --target "$GITHUB_SHA" \
             --title "Cartlist Android $version" \
-            --notes "Initial testing distribution (debug-signed APK). Unit tests and compilation must pass before publication. Android device/Google Drive provider testing remains required. Debug signing can differ between runners; back up your database before reinstalling."
+            --notes "Testing distribution (debug-signed APK). Unit tests and compilation must pass before publication. Android device/Google Drive provider testing remains required. Debug signing can differ between runners; back up your database before reinstalling."

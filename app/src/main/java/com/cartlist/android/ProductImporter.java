@@ -68,6 +68,7 @@ final class ProductImporter {
         String img="";Object image=p.opt("image");if(image instanceof JSONArray)image=((JSONArray)image).opt(0);if(image instanceof JSONObject)image=((JSONObject)image).optString("url");if(image instanceof String)img=(String)image;
         img=first(img,meta.get("og:image"));try{img=img.isEmpty()?"":new URL(url,img).toString();if(!img.startsWith("https://"))img="";}catch(Exception e){img="";}
         String warning=(price==JSONObject.NULL?"Price could not be detected. ":"")+(currency.isEmpty()&&price!=JSONObject.NULL?"Confirm the currency. ":"")+(o.has("lowPrice")&&!o.has("price")?"Lowest listed price detected; check the variant. ":"")+"Review all imported details.";
-        return new JSONObject().put("item",new JSONObject().put("name",name).put("shop",shop).put("price",price).put("currency",currency.isEmpty()?"AUD":currency.toUpperCase(Locale.ROOT)).put("qty",1).put("url",url.toString()).put("image",img)).put("warning",warning);
+        boolean refreshSafe=price!=JSONObject.NULL&&!currency.isEmpty()&&!(o.has("lowPrice")&&!o.has("price"))&&(!(offers instanceof JSONArray)||((JSONArray)offers).length()==1)&&(!p.optString("name").isEmpty()||meta.containsKey("product:price:amount")||meta.containsKey("og:price:amount"));
+        return new JSONObject().put("refreshSafe",refreshSafe).put("item",new JSONObject().put("name",name).put("shop",shop).put("price",price).put("currency",currency.isEmpty()?"AUD":currency.toUpperCase(Locale.ROOT)).put("qty",1).put("url",url.toString()).put("image",img)).put("warning",warning);
     }
 }
