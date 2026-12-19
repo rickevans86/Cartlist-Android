@@ -1,0 +1,73 @@
+package com.cartlist.android;
+
+import org.json.*;
+import android.text.Html;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.regex.*;
+
+final class ProductImporter {
+    static URL checked(String value) throws Exception {
+        URL u=new URL(value);String h=u.getHost().toLowerCase(Locale.ROOT);
+        if(!"https".equals(u.getProtocol())||u.getUserInfo()!=null||u.getPort()!=-1||!h.matches("(?:[a-z0-9-]+\\.)+[a-z]{2,63}")||h.endsWith(".local")||h.endsWith(".internal"))throw new IOException("Use a public HTTPS product URL.");
+        for(InetAddress ip:InetAddress.getAllByName(h)){
+            byte[] b=ip.getAddress();
+            if(ip.isAnyLocalAddress()||ip.isLoopbackAddress()||ip.isLinkLocalAddress()||ip.isSiteLocalAddress()||ip.isMulticastAddress()||
+              (b.length==16&&((b[0]&0xfe)==0xfc))||(b.length==4&&(b[0]&255)==100&&((b[1]&255)>=64&&(b[1]&255)<=127)))throw new IOException("Only public product websites are supported.");
+        }
+        return u;
+    }
+    static JSONObject get(String link) throws Exception {
+        URL url=checked(link);String page=null;
+        for(int i=0;i<5;i++){
+            HttpURLConnection c=(HttpURLConnection)url.openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(10000);c.setReadTimeout(15000);
+            c.setRequestProperty("User-Agent","Mozilla/5.0 (compatible; Cartlist/1.0)");c.setRequestProperty("Accept","text/html,application/xhtml+xml");
+            try{
+                int status=c.getResponseCode();
+                if(status>=300&&status<400&&c.getHeaderField("Location")!=null){url=checked(new URL(url,c.getHeaderField("Location")).toString());continue;}
+                if(status!=200||c.getContentType()==null||!c.getContentType().toLowerCase().contains("html"))throw new IOException("Shop did not allow product import.");
+                page=new String(Database.bounded(c.getInputStream(),3*1024*1024),StandardCharsets.UTF_8);break;
+            }finally{c.disconnect();}
+        }
+        if(page==null)throw new IOException("Product URL could not be read.");
+        return parse(page,url);
+    }
+    static String decoded(String s){return Html.fromHtml(s,Html.FROM_HTML_MODE_LEGACY).toString().replaceAll("\\s+"," ").trim();}
+    static String first(String... values){for(String s:values)if(s!=null&&!s.trim().isEmpty()&&!"null".equals(s))return s;return "";}
+    static JSONObject product(Object obj,int depth){
+        if(depth>25||obj==null)return null;
+        if(obj instanceof JSONObject){
+            JSONObject o=(JSONObject)obj;Object type=o.opt("@type");
+            if("Product".equals(type)||(type instanceof JSONArray&&type.toString().contains("\"Product\"")))return o;
+            Iterator<String> keys=o.keys();while(keys.hasNext()){JSONObject p=product(o.opt(keys.next()),depth+1);if(p!=null)return p;}
+        }else if(obj instanceof JSONArray){JSONArray a=(JSONArray)obj;for(int i=0;i<a.length();i++){JSONObject p=product(a.opt(i),depth+1);if(p!=null)return p;}}
+        return null;
+    }
+    static JSONObject parse(String page,URL url) throws Exception{
+        Map<String,String> meta=new HashMap<>();
+        Matcher tags=Pattern.compile("<meta\\b[^>]*>",Pattern.CASE_INSENSITIVE).matcher(page);
+        Pattern attr=Pattern.compile("([\\w:-]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))");
+        while(tags.find()){
+            Map<String,String> attrs=new HashMap<>();Matcher a=attr.matcher(tags.group());
+            while(a.find())attrs.put(a.group(1).toLowerCase(Locale.ROOT),first(a.group(2),a.group(3),a.group(4)));
+            String k=first(attrs.get("property"),attrs.get("name"),attrs.get("itemprop"));if(!k.isEmpty()&&attrs.containsKey("content"))meta.putIfAbsent(k.toLowerCase(Locale.ROOT),decoded(attrs.get("content")));
+        }
+        JSONObject p=null;Matcher scripts=Pattern.compile("<script\\b[^>]*type\\s*=\\s*[\"']?application/ld\\+json[^>]*>([\\s\\S]*?)</script>",Pattern.CASE_INSENSITIVE).matcher(page);
+        while(scripts.find()){try{p=product(new JSONTokener(scripts.group(1)).nextValue(),0);if(p!=null)break;}catch(Exception ignored){}}
+        if(p==null)p=new JSONObject();
+        Object offers=p.opt("offers");JSONObject o=offers instanceof JSONObject?(JSONObject)offers:offers instanceof JSONArray?((JSONArray)offers).optJSONObject(0):null;if(o==null)o=new JSONObject();
+        JSONObject seller=o.optJSONObject("seller"),spec=o.optJSONObject("priceSpecification");
+        Matcher title=Pattern.compile("<title[^>]*>([\\s\\S]*?)</title>",Pattern.CASE_INSENSITIVE).matcher(page);
+        String name=decoded(first(p.optString("name"),meta.get("og:title"),meta.get("twitter:title"),title.find()?title.group(1):""));
+        String shop=decoded(first(seller==null?"":seller.optString("name"),meta.get("og:site_name"),url.getHost().replaceFirst("^www\\.","")));
+        String raw=first(o.optString("price"),spec==null?"":spec.optString("price"),o.optString("lowPrice"),meta.get("product:price:amount"),meta.get("og:price:amount"),meta.get("price"));
+        String currency=first(o.optString("priceCurrency"),spec==null?"":spec.optString("priceCurrency"),meta.get("product:price:currency"),meta.get("pricecurrency"));
+        Object price=JSONObject.NULL;try{double v=Double.parseDouble(raw.replace(",",""));if(Double.isFinite(v)&&v>=0)price=v;}catch(Exception ignored){}
+        String img="";Object image=p.opt("image");if(image instanceof JSONArray)image=((JSONArray)image).opt(0);if(image instanceof JSONObject)image=((JSONObject)image).optString("url");if(image instanceof String)img=(String)image;
+        img=first(img,meta.get("og:image"));try{img=img.isEmpty()?"":new URL(url,img).toString();if(!img.startsWith("https://"))img="";}catch(Exception e){img="";}
+        String warning=(price==JSONObject.NULL?"Price could not be detected. ":"")+(currency.isEmpty()&&price!=JSONObject.NULL?"Confirm the currency. ":"")+(o.has("lowPrice")&&!o.has("price")?"Lowest listed price detected; check the variant. ":"")+"Review all imported details.";
+        return new JSONObject().put("item",new JSONObject().put("name",name).put("shop",shop).put("price",price).put("currency",currency.isEmpty()?"AUD":currency.toUpperCase(Locale.ROOT)).put("qty",1).put("url",url.toString()).put("image",img)).put("warning",warning);
+    }
+}
