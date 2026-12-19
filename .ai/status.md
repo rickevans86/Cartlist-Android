@@ -32,3 +32,6 @@ Next for v1.3.0: install on two Android devices, connect a writable shared Drive
 
 Release: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.3.0
 CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50479968570
+
+
+| BCF sale-price importer (chair 737304, gazebo 736388) | Implemented; CI pending | ChatGPT |

@@ -34,7 +34,7 @@ final class ProductImporter {
         if(page==null)throw new IOException("Product URL could not be read.");
         return parse(page,url);
     }
-    static String decoded(String s){return Html.fromHtml(s,Html.FROM_HTML_MODE_LEGACY).toString().replaceAll("\\s+"," ").trim();}
+    static String decoded(String s){String plain=s.indexOf('<')<0&&s.indexOf('&')<0?s:Html.fromHtml(s,Html.FROM_HTML_MODE_LEGACY).toString();return plain.replaceAll("\\s+"," ").trim();}
     static String first(String... values){for(String s:values)if(s!=null&&!s.trim().isEmpty()&&!"null".equals(s))return s;return "";}
     static JSONObject product(Object obj,int depth){
         if(depth>25||obj==null)return null;
@@ -44,6 +44,28 @@ final class ProductImporter {
             Iterator<String> keys=o.keys();while(keys.hasNext()){JSONObject p=product(o.opt(keys.next()),depth+1);if(p!=null)return p;}
         }else if(obj instanceof JSONArray){JSONArray a=(JSONArray)obj;for(int i=0;i<a.length();i++){JSONObject p=product(a.opt(i),depth+1);if(p!=null)return p;}}
         return null;
+    }
+    /** Retailers including BCF encode the advertised and previous prices as separate specs.
+     * Ignore non-current, membership and per-unit prices; never guess between distinct active prices. */
+    static JSONObject currentSpecification(Object specifications){
+        if(specifications instanceof JSONObject)specifications=new JSONArray().put(specifications);
+        if(!(specifications instanceof JSONArray))return null;
+        JSONArray candidates=(JSONArray)specifications;
+        JSONObject found=null; java.math.BigDecimal amount=null; String currency="";
+        for(int i=0;i<candidates.length();i++){
+            JSONObject spec=candidates.optJSONObject(i);if(spec==null)continue;
+            String type=spec.optString("priceType","").trim().replaceFirst("^https?://schema\\.org/","");
+            if(!type.isEmpty()&&!"SalePrice".equals(type))continue;
+            if(spec.has("validForMemberTier")||spec.has("eligibleQuantity")||spec.has("referenceQuantity")||spec.has("unitCode")||spec.has("unitText"))continue;
+            String objectType=spec.optString("@type","");
+            if(!objectType.isEmpty()&&!objectType.matches("(?:https?://schema\\.org/)?(?:UnitPriceSpecification|PriceSpecification)"))continue;
+            java.math.BigDecimal current;
+            try{current=new java.math.BigDecimal(spec.optString("price").replace(",",""));if(current.signum()<0)return null;}catch(Exception e){return null;}
+            String c=spec.optString("priceCurrency","").trim().toUpperCase(Locale.ROOT);
+            if(found!=null&&(amount.compareTo(current)!=0||!currency.equals(c)))return null;
+            found=spec;amount=current;currency=c;
+        }
+        return found;
     }
     static JSONObject parse(String page,URL url) throws Exception{
         Map<String,String> meta=new HashMap<>();
@@ -58,17 +80,23 @@ final class ProductImporter {
         while(scripts.find()){try{p=product(new JSONTokener(scripts.group(1)).nextValue(),0);if(p!=null)break;}catch(Exception ignored){}}
         if(p==null)p=new JSONObject();
         Object offers=p.opt("offers");JSONObject o=offers instanceof JSONObject?(JSONObject)offers:offers instanceof JSONArray?((JSONArray)offers).optJSONObject(0):null;if(o==null)o=new JSONObject();
-        JSONObject seller=o.optJSONObject("seller"),spec=o.optJSONObject("priceSpecification");
+        JSONObject seller=o.optJSONObject("seller"),spec=currentSpecification(o.opt("priceSpecification"));
         Matcher title=Pattern.compile("<title[^>]*>([\\s\\S]*?)</title>",Pattern.CASE_INSENSITIVE).matcher(page);
         String name=decoded(first(p.optString("name"),meta.get("og:title"),meta.get("twitter:title"),title.find()?title.group(1):""));
         String shop=decoded(first(seller==null?"":seller.optString("name"),meta.get("og:site_name"),url.getHost().replaceFirst("^www\\.","")));
-        String raw=first(o.optString("price"),spec==null?"":spec.optString("price"),o.optString("lowPrice"),meta.get("product:price:amount"),meta.get("og:price:amount"),meta.get("price"));
-        String currency=first(o.optString("priceCurrency"),spec==null?"":spec.optString("priceCurrency"),meta.get("product:price:currency"),meta.get("pricecurrency"));
+        if("www.bcf.com.au".equalsIgnoreCase(url.getHost())||"bcf.com.au".equalsIgnoreCase(url.getHost()))shop="BCF";
+        String direct=first(o.optString("price")),specified=spec==null?"":first(spec.optString("price"));
+        boolean usingSpec=direct.isEmpty()&&!specified.isEmpty();
+        String raw=first(direct,specified,o.optString("lowPrice"),meta.get("product:price:amount"),meta.get("og:price:amount"),meta.get("price"));
+        String specCurrency=spec==null?"":first(spec.optString("priceCurrency"));
+        String offerCurrency=first(o.optString("priceCurrency"));
+        String currency=first(usingSpec?specCurrency:offerCurrency,usingSpec?offerCurrency:"",meta.get("product:price:currency"),meta.get("og:price:currency"),meta.get("pricecurrency"));
+        boolean currencyConflict=usingSpec&&!specCurrency.isEmpty()&&!offerCurrency.isEmpty()&&!specCurrency.equalsIgnoreCase(offerCurrency);
         Object price=JSONObject.NULL;try{double v=Double.parseDouble(raw.replace(",",""));if(Double.isFinite(v)&&v>=0)price=v;}catch(Exception ignored){}
         String img="";Object image=p.opt("image");if(image instanceof JSONArray)image=((JSONArray)image).opt(0);if(image instanceof JSONObject)image=((JSONObject)image).optString("url");if(image instanceof String)img=(String)image;
         img=first(img,meta.get("og:image"));try{img=img.isEmpty()?"":new URL(url,img).toString();if(!img.startsWith("https://"))img="";}catch(Exception e){img="";}
         String warning=(price==JSONObject.NULL?"Price could not be detected. ":"")+(currency.isEmpty()&&price!=JSONObject.NULL?"Confirm the currency. ":"")+(o.has("lowPrice")&&!o.has("price")?"Lowest listed price detected; check the variant. ":"")+"Review all imported details.";
-        boolean refreshSafe=price!=JSONObject.NULL&&!currency.isEmpty()&&!(o.has("lowPrice")&&!o.has("price"))&&(!(offers instanceof JSONArray)||((JSONArray)offers).length()==1)&&(!p.optString("name").isEmpty()||meta.containsKey("product:price:amount")||meta.containsKey("og:price:amount"));
+        boolean refreshSafe=price!=JSONObject.NULL&&!currencyConflict&&!currency.isEmpty()&&!(o.has("lowPrice")&&!o.has("price"))&&(!(offers instanceof JSONArray)||((JSONArray)offers).length()==1)&&(!p.optString("name").isEmpty()||meta.containsKey("product:price:amount")||meta.containsKey("og:price:amount"));
         return new JSONObject().put("refreshSafe",refreshSafe).put("item",new JSONObject().put("name",name).put("shop",shop).put("price",price).put("currency",currency.isEmpty()?"AUD":currency.toUpperCase(Locale.ROOT)).put("qty",1).put("url",url.toString()).put("image",img)).put("warning",warning);
     }
 }
