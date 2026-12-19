@@ -12,7 +12,7 @@ This is a **source project**, not a prebuilt APK. Open the project directory (th
 - Command line: with Gradle 8.9, JDK 17 and Android SDK configured, use `gradle testDebugUnitTest assembleDebug`.
 - Output: `app/build/outputs/apk/debug/app-debug.apk`. A debug build is installable for testing; use a stable release signing key for normal ongoing APK distribution.
 
-The **Build and publish Android APK** GitHub Actions workflow tests and builds on main, then uploads the APK and SHA-256 checksum directly to a versioned GitHub Release (no Actions artifact quota required). It does not overwrite an existing release: bump versionCode and versionName for future releases. The default runner is GitHub-hosted Ubuntu; use repository variable CARTLIST_RUNNER_LABEL or a manual workflow runner label such as github-actions-linux to use a compatible self-hosted Linux runner with Android dependency access and the gh CLI. Debug APKs built by different runners may use different signing keys; export a database backup before reinstalling and configure a stable release signing key before routine distribution. A Gradle wrapper is not included, so use installed Gradle 8.9 or generate a wrapper locally (`gradle wrapper --gradle-version 8.9`).
+The **Build and publish Android APK** GitHub Actions workflow tests and builds on main, then permanently signs the release APK, verifies the pinned signing certificate and uploads the APK and SHA-256 checksum directly to a versioned GitHub Release (no Actions artifact quota required). It does not overwrite an existing release: bump versionCode and versionName for future releases. The default runner is GitHub-hosted Ubuntu; use repository variable CARTLIST_RUNNER_LABEL or a manual workflow runner label such as github-actions-linux to use a compatible self-hosted Linux runner with Android dependency access and the gh CLI. Starting with v1.3.2, publication requires the permanent signing key in GitHub Actions secrets and the pinned certificate fingerprint. See [one-time signing setup and migration](docs/release-signing.md). Older debug APKs may require one backed-up migration; future releases use the same certificate. A Gradle wrapper is not included, so use installed Gradle 8.9 or generate a wrapper locally (`gradle wrapper --gradle-version 8.9`).
 
 ## First device: create the encrypted JSON locally
 
@@ -65,7 +65,7 @@ CSV export is intentionally plaintext and separate from the encrypted database. 
 - Actual JVM cryptography round-trip, wrong-password rejection and tampering checks passed.
 - Sync-decision logic passed tests for equal, changed, conflict and read-only states.
 - JavaScript syntax and a mock Android bridge test for first setup, saving, named list isolation, switching and locking passed.
-- Android Gradle build, Android WebView runtime, file picker, retailer imports and actual Drive read/write have **not** been verified on Android in this environment (Android SDK/Gradle unavailable). The included GitHub Actions workflow runs JVM unit tests and builds a debug APK.
+- Android Gradle build, Android WebView runtime, file picker, retailer imports and actual Drive read/write have **not** been verified on Android in this environment (Android SDK/Gradle unavailable). The included GitHub Actions workflow runs JVM unit tests and builds a release APK, then checks signing.
 
 ## Share from another app and update prices (v1.1.0)
 

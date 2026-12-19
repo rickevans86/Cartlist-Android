@@ -44,7 +44,16 @@ jobs:
           npm install --prefix firebase-tests --no-audit --no-fund
           firebase-tests/node_modules/.bin/firebase emulators:exec --project demo-cartlist --only firestore "node firebase-tests/rules-test.mjs"
       - name: Test and build
-        run: gradle --no-daemon testDebugUnitTest assembleDebug
+        run: gradle --no-daemon testDebugUnitTest assembleRelease
+      - name: Test signing with disposable key (never published)
+        run: bash scripts/test-signing.sh app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Sign release with permanent certificate
+        if: github.ref == 'refs/heads/main'
+        env:
+          CARTLIST_KEYSTORE_BASE64: ${{ secrets.CARTLIST_KEYSTORE_BASE64 }}
+          CARTLIST_KEYSTORE_PASSWORD: ${{ secrets.CARTLIST_KEYSTORE_PASSWORD }}
+          CARTLIST_SIGNING_CERT_SHA256: ${{ vars.CARTLIST_SIGNING_CERT_SHA256 }}
+        run: bash scripts/sign-release.sh app/build/outputs/apk/release/app-release-unsigned.apk app-release-signed.apk
       - name: Publish APK to GitHub Releases
         if: github.ref == 'refs/heads/main'
         env:
@@ -58,8 +67,8 @@ jobs:
             echo "Invalid or missing versionName"; exit 1
           fi
           tag="v$version"
-          apk="Cartlist-Android-$version-debug.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$apk"
+          apk="Cartlist-Android-$version.apk"
+          cp app-release-signed.apk "$apk"
           sha256sum "$apk" > "$apk.sha256"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release $tag already exists; bump versionCode and versionName to publish another release."
@@ -67,4 +76,4 @@ jobs:
           fi
           gh release create "$tag" "$apk" "$apk.sha256" --target "$GITHUB_SHA" \
             --title "Cartlist Android $version" \
-            --notes "Testing distribution (debug-signed APK). Unit tests and compilation must pass before publication. Android device/Google Drive provider testing remains required. Debug signing can differ between runners; back up your database before reinstalling."
+            --notes "Permanently signed release APK. Back up your encrypted database and know its password before migrating from old debug-signed versions; a one-time uninstall/reinstall may be necessary. Future updates require the same package ID and signing certificate. Android device and Drive validation remain required."

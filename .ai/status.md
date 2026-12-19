@@ -10,7 +10,7 @@
 | GitHub CI and APK release workflow | Passed; v1.0.0 APK and checksum published | ChatGPT |
 | Android device and real Drive end-to-end testing | Pending | Unassigned |
 | Android Share target and linked-price refresh | Passed CI; v1.1.0 published; real-device testing pending | ChatGPT |
-| Stable release signing and upgrade validation | Pending | Unassigned |
+| Stable release signing and upgrade validation | Workflow and local setup script implemented; owner must provision signing secrets; real upgrade pending | ChatGPT |
 
 Next: install the published v1.2.0 debug APK, test offline creation,
 export, two-device sync, conflicts and Drive file picker write permission. Do not
@@ -38,3 +38,6 @@ CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50479968570
 
 Release: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.3.1
 CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50548454487
+
+
+v1.3.2: permanent signing required, no debug fallback. Owner must run scripts/setup-signing.ps1 and trigger main build; signing smoke test and real two-release upgrade remain to be verified. See docs/release-signing.md.
