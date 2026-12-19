@@ -17,3 +17,5 @@ Repository initialization: configured GitHub Actions to test/build the debug APK
 and publish versioned releases after a successful build on main. CI deliberately
 avoids artifact upload quota and supports a configured runner label. Initial
 distribution is debug-signed; stable signing is a follow-up.
+
+Initial GitHub CI run failed in Android SDK setup because the action defaults to a retired `tools` package. ChatGPT replaced that default with explicit platform-tools, Android API 35 and Build Tools 34.0.0 packages and triggered a new run.
