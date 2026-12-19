@@ -19,3 +19,8 @@ claim that real Google Drive syncing has passed before testing both devices.
 
 Release: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.1.0
 CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50434762595
+
+| Firebase shared lists and account invitations | Implemented; CI build/rules tests pending; user project must be configured | ChatGPT |
+| Firebase live two-device sync | Pending user Firebase configuration and device tests | Unassigned |
+
+Firebase setup instructions: docs/firebase-setup.md. Rules: firestore.rules.

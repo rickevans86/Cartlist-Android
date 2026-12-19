@@ -72,3 +72,8 @@ CSV export is intentionally plaintext and separate from the encrypted database. 
 On a product page in your Android browser, tap Share and choose **Cartlist**. Unlock if prompted, review the imported details and shopping list, then Save item. If the website cannot be read, the link remains available for manual entry. Unsaved shared URLs are queued in memory while Cartlist is running.
 
 Tap **Update prices** in the selected shopping list to check its linked products. Cartlist changes only prices with a reliable exact offer and matching currency, preserves existing prices for unsuccessful/ambiguous results, shows progress and a per-product summary, and supports cancellation. Real shop prices still depend on the retailer exposing usable metadata.
+
+## Firebase shared lists (v1.2.0)
+
+Firebase is optional and requires your own project configuration. See [Firebase setup](docs/firebase-setup.md) and [Firestore security rules](firestore.rules). Each participant uses their own account with a one-use invitation code. Private lists remain local; the encrypted file stores offline changes and the last common shared-list snapshot. Firebase cloud data is access-controlled, not end-to-end encrypted. Firebase and Drive whole-file sync are mutually exclusive.
+

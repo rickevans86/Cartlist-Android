@@ -5,33 +5,33 @@
 .listbar button:disabled{cursor:not-allowed;opacity:.45}@media(max-width:700px){.listbar{gap:9px;padding:12px}.listbar label{width:100%}.listbar select{max-width:none;min-width:120px}.listbar .listtools{margin-left:0;width:100%;justify-content:flex-start}.listbar .listtools button{flex:1}.listbar #newList{font-size:13px;padding:11px;}.nav{padding:0 17px;height:64px}.local{font-size:12px}.wrap{padding:27px 16px 50px}.intro{align-items:flex-start}.intro .secondary{font-size:14px;padding:11px}.import{padding:20px}.urlform{flex-wrap:wrap}.urlform input{flex-basis:100%}.urlform button{width:100%}.stats{gap:9px;margin-bottom:28px}.stat{padding:12px;min-height:95px}.statlabel{font-size:12px}.value{font-size:21px}.sub{font-size:11px}.toolbar{gap:12px}.filters{width:100%}.filters input{flex:1;width:100%}.filters select{max-width:43%}.empty{min-height:260px}.shophead{padding:13px}.item{grid-template-columns:22px 48px minmax(0,1fr) auto;gap:9px;padding:13px}.thumb{width:48px;height:48px}.actions{grid-column:3/-1;justify-content:flex-end}.actions button{font-size:14px;padding:6px 10px}.price{font-size:14px}.sectionhead h2{font-size:21px}.sectionhead button{font-size:13px}.brand{font-size:21px}.brandicon{width:36px;height:36px}.fields{gap:10px}}
 .navtools{display:flex;gap:4px;align-items:center}.navtools button{font-size:14px;background:transparent;color:var(--green);padding:10px}.syncbanner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;padding:12px 14px;border:1px solid var(--line);background:white;border-radius:12px;font-size:14px;color:var(--muted)}.syncbanner button{font-size:14px;padding:9px 12px}.cloudsection{border-top:1px solid var(--line);padding:16px 0;display:flex;flex-direction:column;gap:9px}.cloudsection h3{font-size:16px;margin:0}.cloudsection p{font-size:14px}.cloudsection input{width:100%}.cloudsection button{white-space:normal}.lockscreen{position:fixed;inset:0;background:var(--bg);z-index:20;display:grid;place-items:center;padding:22px;overflow:auto}.lockcard{width:min(100%,420px);background:white;border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 12px 44px #123a2114}.lockcard h1{font-size:29px;margin:20px 0 8px}.lockcard label{font-size:14px;font-weight:650;color:var(--muted);display:block;margin:16px 0 5px}.lockcard input,.lockcard button{width:100%}.lockcard button{margin-top:16px}.lockcard p{font-size:14px}.lockcard .brand{font-size:25px}.conflict{border:1px solid #e4cf9f;background:#fff8e7;border-radius:12px;padding:13px;margin:10px 0}.conflict button{width:100%;margin-top:8px;white-space:normal}.cloudsection .secondary{width:100%}.local{display:none}@media(max-width:700px){.navtools button{font-size:13px;padding:8px}.intro{gap:8px}.syncbanner{margin-bottom:14px}.syncbanner button{font-size:13px}.item{grid-template-columns:22px 48px minmax(0,1fr) auto}.price{max-width:95px;white-space:normal;text-align:right}.value{font-size:20px}}
 .sectionactions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.price-status{padding:12px 0;color:var(--muted);font-size:14px}.price-results{max-height:300px;overflow:auto;margin:12px 0}.price-result{border-bottom:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.price-result small{display:block;color:var(--muted);font-size:13px;margin-top:3px}.price-results .changed{color:var(--green)}.price-results .skipped{color:#8a5d1a}#priceProgress{width:100%;accent-color:var(--green)}@media(max-width:700px){.sectionhead{align-items:flex-start}.sectionactions button{padding:8px 10px;font-size:13px}}
-</style></head><body><header><div class="nav"><div class="brand"><span class="brandicon" aria-hidden="true">✓</span>cartlist<span style="color:#75a68c">.</span></div><div class="navtools"><button id="cloudSettings">Cloud settings</button><button id="lockApp">Lock</button></div></div></header>
+.fb-member{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.fb-member span{flex:1;min-width:0}.fb-status{font-size:14px;color:var(--green);margin:10px 0;overflow-wrap:anywhere}.fb-account{display:flex;flex-direction:column;gap:9px}.fb-account input{width:100%}.fb-actions{display:flex;gap:8px;flex-wrap:wrap}.fb-actions button{flex:1}.fb-banner{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px;margin:12px 0;display:flex;gap:8px;align-items:center;justify-content:space-between}.fb-banner span{font-size:14px;color:var(--muted)}#firebaseDialog{max-width:560px}#fbResult{font-size:14px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}</style></head><body><header><div class="nav"><div class="brand"><span class="brandicon" aria-hidden="true">✓</span>cartlist<span style="color:#75a68c">.</span></div><div class="navtools"><button id="firebaseSettings">Sharing</button><button id="cloudSettings">Storage</button><button id="lockApp">Lock</button></div></div></header>
 <main class="wrap" id="app" inert><div class="intro"><div><h1 id="listTitle">My shopping list</h1><p>Everything you want to buy, in one place.</p></div><button class="secondary" id="manual">＋ Add manually</button></div>
-<section class="listbar" aria-label="Shopping lists"><label for="listSelect">Shopping list</label><select id="listSelect" aria-label="Select shopping list"></select><button class="primary" id="newList">＋ New list</button><div class="listtools"><button class="secondary" id="renameList">Rename</button><button class="ghost danger" id="deleteList">Delete list</button></div></section><div class="syncbanner"><span id="syncLabel">Local only · encrypted</span><button class="secondary" id="syncNow">Sync now</button></div><section class="import"><h2>🔗 Add a product link</h2><p>Paste a product page to retrieve its name, price and shop.</p><form class="urlform" id="importForm"><input id="url" type="url" placeholder="https://www.store.com.au/product…" aria-label="Product URL" required><button class="primary" type="submit" id="importButton">Import product</button></form><p class="hint">Works with public product pages that provide product information.</p><div role="status" id="importStatus"></div></section>
+<section class="listbar" aria-label="Shopping lists"><label for="listSelect">Shopping list</label><select id="listSelect" aria-label="Select shopping list"></select><button class="primary" id="newList">＋ New list</button><div class="listtools"><button class="secondary" id="renameList">Rename</button><button class="ghost danger" id="deleteList">Delete list</button></div></section><div class="syncbanner"><span id="syncLabel">Local only · encrypted</span><button class="secondary" id="syncNow">Sync now</button></div><div class="fb-banner"><span id="fbBanner">Private lists · optional account-based sharing</span><button class="secondary" id="fbOpen">Sharing</button></div><section class="import"><h2>🔗 Add a product link</h2><p>Paste a product page to retrieve its name, price and shop.</p><form class="urlform" id="importForm"><input id="url" type="url" placeholder="https://www.store.com.au/product…" aria-label="Product URL" required><button class="primary" type="submit" id="importButton">Import product</button></form><p class="hint">Works with public product pages that provide product information.</p><div role="status" id="importStatus"></div></section>
 <div class="stats"><div class="stat"><div class="statlabel">Estimated total</div><div class="value" id="total">$0.00</div><div class="sub" id="totalSub">AUD · priced items</div></div><div class="stat"><div class="statlabel">Items to buy</div><div class="value" id="remaining">0</div><div class="sub" id="progress">0 purchased</div></div><div class="stat"><div class="statlabel">Shops</div><div class="value" id="stores">0</div><div class="sub">With items to buy</div></div></div>
 <div class="sectionhead"><h2>Your list</h2><div class="sectionactions"><button class="secondary" id="updatePrices">Update prices</button><button class="ghost" id="export">↓ Export CSV</button></div></div>
 <div class="toolbar"><div class="tabs" role="group" aria-label="Filter by status"><button class="active" data-tab="all">All</button><button data-tab="todo">To buy</button><button data-tab="done">Purchased</button></div><div class="filters"><input id="search" type="search" placeholder="Search items…" aria-label="Search items"><select id="shopFilter" aria-label="Filter by shop"><option value="">All shops</option></select></div></div>
 <div id="list"></div><div class="footer">Prices can change. Check the original product page before buying.</div></main>
-<dialog id="priceDialog"><div class="dhead"><h2>Update prices</h2><button type="button" id="closePrices" aria-label="Close">×</button></div><p>Checking product links in <strong id="priceListName"></strong>. Existing prices are kept if the shop cannot provide a reliable price.</p><div class="price-status" id="priceStatus" role="status"></div><progress id="priceProgress" value="0" max="1"></progress><div class="price-results" id="priceResults" aria-live="polite"></div><div class="dialogfoot"><button class="secondary" type="button" id="cancelPrices">Cancel</button></div></dialog><dialog id="editor"><form id="itemForm"><div class="dhead"><h2 id="dialogTitle">Add product</h2><button type="button" id="close" aria-label="Close">×</button></div><p id="dialogDesc">Review the details before adding this to your list.</p><div class="review hidden" id="review"></div><div class="fields"><label class="full">Shopping list<select id="itemList"></select></label><label class="full">Item name<input id="name" required maxlength="240" placeholder="Product name"></label><label>Shop<input id="shop" required maxlength="100" placeholder="Shop name"></label><label>Quantity<input id="qty" type="number" min="1" max="999" value="1" required></label><label>Unit price<input id="price" type="number" min="0" step="0.01" placeholder="Unknown"></label><label>Currency<select id="currency"><option>AUD</option><option>USD</option><option>NZD</option><option>GBP</option><option>EUR</option><option>CAD</option><option>JPY</option><option>Other</option></select></label><label class="full">Product link (optional)<input id="link" type="url" placeholder="https://…"></label><label class="full">Notes (optional)<input id="notes" maxlength="300" placeholder="Size, colour, or other details"></label></div><div class="dialogfoot"><button type="button" class="secondary" id="cancel">Cancel</button><button class="primary" type="submit">Save item</button></div></form></dialog>
+<dialog id="firebaseDialog"><div class="dhead"><h2>Shared lists</h2><button type="button" id="fbClose" aria-label="Close">×</button></div><p id="fbConnection">Configure Firebase to share lists between accounts.</p><div id="fbConfigure" class="cloudsection"><h3>Connect your Firebase project</h3><p>Choose your project's Android google-services.json configuration file. All participants must use the same Firebase project.</p><button class="secondary" id="fbConfigFile">Choose configuration file</button></div><div id="fbLogin" class="cloudsection hidden"><h3>Account</h3><div class="fb-account"><input id="fbEmail" type="email" placeholder="Email address" aria-label="Firebase email" autocomplete="email"><input id="fbPassword" type="password" placeholder="Account password" aria-label="Firebase password" autocomplete="current-password"><div class="fb-actions"><button class="primary" id="fbSignIn">Sign in</button><button class="secondary" id="fbSignUp">Create account</button></div><button class="ghost" id="fbReset">Reset password</button></div></div><div id="fbSignedIn" class="hidden"><div class="cloudsection"><h3 id="fbCurrentAccount">Account</h3><p>Selected list: <strong id="fbCurrentList"></strong></p><button class="primary" id="fbShare">Share selected list</button><button class="secondary hidden" id="fbInvite">Create one-use invitation code</button><div id="fbInviteBox" class="hidden"><input id="fbInviteCode" readonly aria-label="Invitation code"><button class="secondary" id="fbCopy">Copy invitation code</button></div><div id="fbMembers" class="hidden"><button class="secondary" id="fbLoadMembers">Manage members</button><div id="fbMemberRows"></div></div></div><div class="cloudsection"><h3>Join a list</h3><input id="fbJoinCode" placeholder="Invitation code" aria-label="Invitation code"><button class="primary" id="fbJoin">Join shared list</button></div><div class="cloudsection"><h3>Synchronise</h3><p>Local edits sync automatically while the app is open and unlocked. Cloud lists use access-controlled Firebase storage; local files stay password encrypted.</p><button class="secondary" id="fbSync">Sync shared lists now</button><button class="ghost danger" id="fbSignOut">Disconnect account (keep local copies)</button></div></div><div class="fb-status" id="fbResult" role="status"></div></dialog><dialog id="priceDialog"><div class="dhead"><h2>Update prices</h2><button type="button" id="closePrices" aria-label="Close">×</button></div><p>Checking product links in <strong id="priceListName"></strong>. Existing prices are kept if the shop cannot provide a reliable price.</p><div class="price-status" id="priceStatus" role="status"></div><progress id="priceProgress" value="0" max="1"></progress><div class="price-results" id="priceResults" aria-live="polite"></div><div class="dialogfoot"><button class="secondary" type="button" id="cancelPrices">Cancel</button></div></dialog><dialog id="editor"><form id="itemForm"><div class="dhead"><h2 id="dialogTitle">Add product</h2><button type="button" id="close" aria-label="Close">×</button></div><p id="dialogDesc">Review the details before adding this to your list.</p><div class="review hidden" id="review"></div><div class="fields"><label class="full">Shopping list<select id="itemList"></select></label><label class="full">Item name<input id="name" required maxlength="240" placeholder="Product name"></label><label>Shop<input id="shop" required maxlength="100" placeholder="Shop name"></label><label>Quantity<input id="qty" type="number" min="1" max="999" value="1" required></label><label>Unit price<input id="price" type="number" min="0" step="0.01" placeholder="Unknown"></label><label>Currency<select id="currency"><option>AUD</option><option>USD</option><option>NZD</option><option>GBP</option><option>EUR</option><option>CAD</option><option>JPY</option><option>Other</option></select></label><label class="full">Product link (optional)<input id="link" type="url" placeholder="https://…"></label><label class="full">Notes (optional)<input id="notes" maxlength="300" placeholder="Size, colour, or other details"></label></div><div class="dialogfoot"><button type="button" class="secondary" id="cancel">Cancel</button><button class="primary" type="submit">Save item</button></div></form></dialog>
 <dialog id="listDialog"><form id="listForm"><div class="dhead"><h2 id="listDialogTitle">New shopping list</h2><button type="button" id="closeListDialog" aria-label="Close">×</button></div><div class="fields"><label class="full">List name<input id="listName" required maxlength="80" placeholder="e.g. Groceries, Home projects"></label></div><div class="dialogfoot"><button type="button" class="secondary" id="cancelListDialog">Cancel</button><button class="primary" type="submit">Save list</button></div></form></dialog><dialog id="cloudDialog"><div class="dhead"><h2>Storage &amp; cloud sync</h2><button type="button" id="closeCloud" aria-label="Close">×</button></div><p id="cloudMode">Encrypted local database</p><div class="cloudsection"><h3>Local file</h3><p>Cartlist creates your encrypted JSON file on this device before any cloud connection. Export it to Google Drive or your Downloads folder.</p><button class="primary" id="exportDatabase">Export encrypted JSON</button><button class="secondary hidden" id="exportBackup">Export conflict backup</button><button class="secondary" id="localOnly">Use local-only mode</button></div><div class="cloudsection"><h3>Google Drive · two-way sync</h3><p>Choose the same encrypted JSON file in the Android file picker on each device. Your signed-in storage provider must grant read and write access.</p><button class="secondary" id="connectDrive">Connect writable Drive file</button></div><div class="cloudsection"><h3>Public Google Drive link · download only</h3><p>Paste an Anyone with the link, Viewer link. Public links cannot upload edits. Use a writable file for two-way synchronisation.</p><input id="driveLink" type="url" placeholder="https://drive.google.com/file/d/…" aria-label="Public Google Drive link"><button class="secondary" id="connectPublic">Connect public link</button></div><div class="cloudsection"><h3>Synchronisation</h3><p>Checks for changes while the app is open and unlocked. Separate devices must use the same password.</p><button class="primary" id="dialogSync">Sync now</button><div id="cloudStatus" role="status"></div><div id="conflictBox" class="conflict hidden"><strong>Different versions detected</strong><p>Choose the version to use. The replaced version will be kept as an encrypted backup. For separate changes on both devices, export a copy before resolving.</p><button class="secondary" id="useCloud">Use cloud version</button><button class="secondary" id="useLocal">Upload local version</button><button class="ghost" id="cancelConflict">Decide later</button></div></div></dialog>
 <div id="lockScreen" class="lockscreen"><form id="unlockForm" class="lockcard"><div class="brand"><span class="brandicon">✓</span>cartlist<span style="color:#75a68c">.</span></div><h1 id="lockTitle">Create your database</h1><p id="lockDesc">Your lists are encrypted on this device. Choose a strong password and keep it somewhere safe.</p><label for="password">Database password</label><input type="password" id="password" required autocomplete="current-password"><div id="confirmRow"><label for="confirmPassword">Confirm password</label><input type="password" id="confirmPassword" autocomplete="new-password"></div><button class="primary" id="unlockButton" type="submit">Create local database</button><p class="error" id="lockError" role="alert"></p></form></div><div class="toast hidden" role="status" id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
-let lists=[],activeId='default',items=[];
+let lists=[],activeId='default',items=[];let fbLocal={uid:'',project:'',shadow:{}},fbAuth={configured:false},fbBusy=false,fbTimer,fbGeneration=0,fbRequests=new Map(),fbWanted='';
 let unlocked=false, syncMode='local', syncTimer, syncBusy=false, syncConflict=false, listMode='new', tab='all', editing=null, editingListId=null, currentImage='',toastTimer,importBusy=false,priceJob=null;
 const Native=window.CartlistAndroid;
 function initialData(){return {lists:[{id:'default',name:'My shopping list',items:[]}],activeId:'default'}}
 function activeList(){return lists.find(l=>l.id===activeId)}
-function applyData(data){lists=data.lists;activeId=lists.some(l=>l.id===data.activeId)?data.activeId:lists[0].id;items=activeList().items;resetFilters();render()}
+function applyData(data){fbLocal=data.firebase||{uid:'',project:'',shadow:{}};lists=data.lists;activeId=lists.some(l=>l.id===data.activeId)?data.activeId:lists[0].id;items=activeList().items;resetFilters();render()}
 function response(raw){try{return JSON.parse(raw)}catch{return {ok:false,message:'Android storage did not respond.'}}}
-function saveLists(){if(!unlocked)return false;const r=response(Native.save(JSON.stringify({lists,activeId})));if(!r.ok){$('syncLabel').textContent='Not saved — retry before closing';toast(r.message||'Could not save the encrypted file.');return false}return true}
-function persist(){activeList().items=items;const saved=saveLists();render();if(saved)scheduleSync();return saved}
+function saveLists(){if(!unlocked)return false;const r=response(Native.save(JSON.stringify({lists,activeId,firebase:fbLocal})));if(!r.ok){$('syncLabel').textContent='Not saved — retry before closing';toast(r.message||'Could not save the encrypted file.');return false}fbGeneration++;return true}
+function persist(){activeList().items=items;const saved=saveLists();render();if(saved){scheduleSync();scheduleFirebase()}return saved}
 function resetFilters(){tab='all';$('search').value='';$('shopFilter').value='';setTabs()}
 function switchList(id){if(!lists.some(l=>l.id===id))return;activeList().items=items;activeId=id;items=activeList().items;resetFilters();persist()}
 function renderLists(){
-  const options=lists.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join('');
+  const options=lists.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name+(l.cloud?' (Shared)':''))+'</option>').join('');
   $('listSelect').innerHTML=options;$('listSelect').value=activeId;$('listTitle').textContent=activeList().name;
-  $('updatePrices').disabled=!!priceJob||!items.some(i=>safe(i.url));$('deleteList').disabled=lists.length===1;$('deleteList').title=lists.length===1?'Keep at least one shopping list':'Delete the selected list';
+  $('updatePrices').disabled=!!priceJob||!items.some(i=>safe(i.url));$('deleteList').disabled=lists.length===1||!!activeList().cloud;$('deleteList').title=lists.length===1?'Keep at least one shopping list':'Delete the selected list';
 }
 $('listSelect').onchange=()=>switchList($('listSelect').value);
 function showListDialog(mode){listMode=mode;$('listDialogTitle').textContent=mode==='new'?'New shopping list':'Rename shopping list';$('listName').value=mode==='new'?'':activeList().name;$('listName').setCustomValidity('');$('listDialog').showModal();$('listName').focus()}
@@ -41,7 +41,7 @@ $('listName').oninput=()=>$('listName').setCustomValidity('');
 $('listForm').onsubmit=e=>{e.preventDefault();const name=$('listName').value.trim();if(!name){$('listName').setCustomValidity('Enter a list name.');$('listName').reportValidity();return}if(lists.some(l=>l.name.toLowerCase()===name.toLowerCase()&&(listMode==='new'||l.id!==activeId))){$('listName').setCustomValidity('A list with that name already exists.');$('listName').reportValidity();return}
   if(listMode==='new'){const id=crypto.randomUUID();lists.push({id,name,items:[]});switchList(id);toast('Shopping list created')}else{activeList().name=name;if(persist())toast('Shopping list renamed')}$('listDialog').close();
 };
-$('deleteList').onclick=()=>{if(lists.length<2)return;const name=activeList().name;if(!confirm('Delete "'+name+'" and all '+items.length+' products in it? This cannot be undone.'))return;lists=lists.filter(l=>l.id!==activeId);activeId=lists[0].id;items=activeList().items;resetFilters();if(persist())toast('Shopping list deleted')};
+$('deleteList').onclick=()=>{if(lists.length<2||activeList().cloud)return;const name=activeList().name;if(!confirm('Delete "'+name+'" and all '+items.length+' products in it? This cannot be undone.'))return;lists=lists.filter(l=>l.id!==activeId);activeId=lists[0].id;items=activeList().items;resetFilters();if(persist())toast('Shopping list deleted')};
 function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),3500)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function safe(u){try{const t=new URL(u);return ['http:','https:'].includes(t.protocol)?t.href:''}catch{return ''}}
@@ -58,7 +58,7 @@ function openEditor(data={},msg='',listId=activeId){editing=data.id||null;editin
 $('manual').onclick=()=>openEditor();$('cancel').onclick=$('close').onclick=()=>$('editor').close();
 $('itemForm').onsubmit=e=>{e.preventDefault();let source=lists.find(l=>l.id===editingListId);let old=source?.items.find(i=>i.id===editing);let target=lists.find(l=>l.id===$('itemList').value)||activeList();let link=$('link').value;if(link&&!safe(link)){toast('Please use an HTTP or HTTPS product link.');return}let item={id:editing||crypto.randomUUID(),name:$('name').value.trim(),shop:$('shop').value.trim(),price:$('price').value===''?null:Number($('price').value),currency:$('currency').value,qty:Number($('qty').value),url:link,notes:$('notes').value.trim(),image:currentImage,done:old?.done||false};if(!item.name||!item.shop)return;if(old&&source.id===target.id){target.items=target.items.map(i=>i.id===editing?item:i)}else{if(old)source.items=source.items.filter(i=>i.id!==editing);target.items=[item,...target.items]}items=activeList().items;$('editor').close();if(!persist())return;toast(old&&source.id!==target.id?'Item moved to '+target.name:old?'Item updated':'Item added to '+target.name)};
 $('list').onclick=e=>{let b=e.target.closest('[data-action]');if(!b)return;let i=items.find(x=>x.id===b.dataset.id);if(!i)return;if(b.dataset.action==='edit')openEditor(i);if(b.dataset.action==='toggle'){i.done=b.checked;persist()}if(b.dataset.action==='delete'&&confirm('Remove '+i.name+' from your list?')){items=items.filter(x=>x.id!==i.id);if(persist())toast('Item removed')}};
-function dialogsOpen(){return ['editor','listDialog','cloudDialog','priceDialog'].some(id=>$(id).open)}
+function dialogsOpen(){return ['editor','listDialog','cloudDialog','priceDialog','firebaseDialog'].some(id=>$(id).open)}
 function lockShareHint(){if(!unlocked&&Native.hasSharedLink())$('lockError').textContent='Unlock Cartlist to add the shared product link.'}
 function processShares(){
     if(!unlocked){lockShareHint();return}
@@ -94,7 +94,7 @@ function priceProgress(){
 function finishPrices(cancelled=false){
     if(!priceJob)return;
     priceProgress();if(cancelled)$('priceStatus').textContent+=' · Cancelled';
-    priceJob=null;$('cancelPrices').textContent='Done';$('updatePrices').disabled=!items.some(i=>safe(i.url));scheduleSync();
+    priceJob=null;scheduleFirebase();$('cancelPrices').textContent='Done';$('updatePrices').disabled=!items.some(i=>safe(i.url));scheduleSync();
 }
 function nextPrice(){
     const p=priceJob;if(!p)return;
@@ -131,8 +131,8 @@ $('updatePrices').onclick=()=>{
 };
 $('cancelPrices').onclick=()=>{if(priceJob)finishPrices(true);else $('priceDialog').close()};
 $('closePrices').onclick=()=>{if(priceJob)finishPrices(true);$('priceDialog').close()};
-$('priceDialog').addEventListener('close',()=>{if(priceJob)finishPrices(true);scheduleSync();setTimeout(processShares,0)});
-for(const id of ['editor','listDialog','cloudDialog'])$(id).addEventListener('close',()=>{scheduleSync();setTimeout(processShares,0)});
+$('priceDialog').addEventListener('close',()=>{if(priceJob)finishPrices(true);scheduleSync();scheduleFirebase();setTimeout(processShares,0)});
+for(const id of ['editor','listDialog','cloudDialog','firebaseDialog'])$(id).addEventListener('close',()=>{scheduleSync();scheduleFirebase();setTimeout(processShares,0)});
 $('export').onclick=()=>{if(!items.length){toast('Add an item before exporting.');return}let rows=[['Item','Shop','Unit price','Currency','Quantity','Purchased','Product URL','Notes'],...items.map(i=>[i.name,i.shop,i.price??'',i.currency,i.qty,i.done?'Yes':'No',i.url,i.notes])];let csv=rows.map(r=>r.map(v=>{let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}).join(',')).join('\r\n');const filename=(activeList().name.replace(/[^a-z0-9_-]+/gi,'-').replace(/^-|-$/g,'')||'cartlist')+'.csv';Native.exportCsv(filename,csv)};
 document.addEventListener('click',e=>{let link=e.target.closest('a[href]');if(link){e.preventDefault();Native.openLink(link.href)}});
 function settings(){const r=response(Native.status());syncMode=r.mode||'local';$('cloudMode').textContent=syncMode==='document'?'Writable cloud file connected':syncMode==='public'?'Public Google Drive link (download only)':'Local-only storage';$('syncLabel').textContent=syncMode==='document'?'Cloud sync · encrypted':syncMode==='public'?'Public link · download only':'Local only · encrypted';$('syncNow').disabled=syncMode==='local';$('dialogSync').disabled=syncMode==='local';$('exportBackup').classList.toggle('hidden',!r.hasBackup);$('driveLink').value=r.link||'';return r}
@@ -140,24 +140,159 @@ function showCloud(){settings();if(!$('cloudDialog').open)$('cloudDialog').showM
 function syncResponse(r,quiet=false){if(!r.ok){$('cloudStatus').textContent=r.message||'Sync failed. Local file was kept.';$('syncLabel').textContent='Not synced · local file kept';if(!quiet)toast(r.message||'Sync failed.');return}
 if(r.data)applyData(r.data);if(r.refreshSettings)settings();if(r.conflict){syncConflict=true;showCloud();$('conflictBox').classList.remove('hidden');$('useLocal').disabled=!r.writable;$('cloudStatus').textContent=r.message;$('syncLabel').textContent='Cloud conflict · review needed';return}
 syncConflict=false;$('conflictBox').classList.add('hidden');$('cloudStatus').textContent=r.message||'';if(syncMode!=='local')$('syncLabel').textContent=r.message||'Cloud sync · encrypted';if(!quiet&&r.message)toast(r.message)}
-function doSync(quiet=false){if(!unlocked||syncMode==='local'||syncBusy||(!quiet?false:syncConflict)||importBusy||priceJob||$('priceDialog').open||$('editor').open||$('listDialog').open)return;
+function doSync(quiet=false){if(!unlocked||fbLocal.uid||syncMode==='local'||syncBusy||(!quiet?false:syncConflict)||importBusy||priceJob||$('priceDialog').open||$('editor').open||$('listDialog').open)return;
 if(!saveLists())return;syncBusy=true;$('syncNow').disabled=true;$('dialogSync').disabled=true;$('cloudStatus').textContent='Checking encrypted files…';$('syncLabel').textContent='Synchronising…';setTimeout(()=>{try{syncResponse(response(Native.syncNow()),quiet)}finally{syncBusy=false;$('syncNow').disabled=syncMode==='local';$('dialogSync').disabled=syncMode==='local';setTimeout(processShares,0)}},60)}
-function scheduleSync(){clearTimeout(syncTimer);if(unlocked&&syncMode!=='local'&&!syncConflict)syncTimer=setTimeout(()=>doSync(true),1800)}
-window.onNativeResume=()=>{if(unlocked){settings();scheduleSync()}processShares()};
+function scheduleSync(){clearTimeout(syncTimer);if(unlocked&&!fbLocal.uid&&syncMode!=='local'&&!syncConflict)syncTimer=setTimeout(()=>doSync(true),1800)}
+window.onNativeResume=()=>{if(unlocked){settings();scheduleSync();refreshFirebaseStatus()}processShares()};
 window.nativeEvent=raw=>{let r=response(raw);if(r.refreshSettings){settings();scheduleSync()}syncResponse(r)};
 $('cloudSettings').onclick=showCloud;$('closeCloud').onclick=()=>$('cloudDialog').close();
 $('syncNow').onclick=$('dialogSync').onclick=()=>doSync();
 $('exportDatabase').onclick=()=>{if(saveLists())Native.exportFile()};
 $('exportBackup').onclick=()=>Native.exportBackup();
-$('connectDrive').onclick=()=>{if(saveLists())Native.connectDocument()};
+$('connectDrive').onclick=()=>{if(fbLocal.uid||fbAuth.uid){toast('Disconnect the Firebase account before using Drive file sync.');return}if(saveLists())Native.connectDocument()};
 $('localOnly').onclick=()=>{syncConflict=false;clearTimeout(syncTimer);syncResponse(response(Native.localMode()));settings()};
-$('connectPublic').onclick=()=>{const link=$('driveLink').value.trim();if(!link||!saveLists())return;$('connectPublic').disabled=true;$('cloudStatus').textContent='Checking public link…';setTimeout(()=>{try{const r=response(Native.setPublicLink(link));syncResponse(r);if(r.ok){syncConflict=false;settings();doSync()}}finally{$('connectPublic').disabled=false}},60)};
+$('connectPublic').onclick=()=>{if(fbLocal.uid||fbAuth.uid){toast('Disconnect the Firebase account before using Drive file sync.');return}const link=$('driveLink').value.trim();if(!link||!saveLists())return;$('connectPublic').disabled=true;$('cloudStatus').textContent='Checking public link…';setTimeout(()=>{try{const r=response(Native.setPublicLink(link));syncResponse(r);if(r.ok){syncConflict=false;settings();doSync()}}finally{$('connectPublic').disabled=false}},60)};
 function resolve(which){if(!confirm(which==='cloud'?'Replace local lists with the cloud version?':'Replace the cloud file with this device’s local lists?'))return;$('cloudStatus').textContent='Resolving…';setTimeout(()=>syncResponse(response(Native.resolveConflict(which))),60)}
 $('useCloud').onclick=()=>resolve('cloud');$('useLocal').onclick=()=>resolve('local');$('cancelConflict').onclick=()=>{$('conflictBox').classList.add('hidden');$('cloudStatus').textContent='Sync paused until you review the conflict.'};
 function lockScreen(){const r=response(Native.status()),exists=r.exists;$('lockScreen').classList.remove('hidden');$('app').inert=true;$('lockTitle').textContent=exists?'Unlock Cartlist':'Create your database';$('lockDesc').textContent=exists?'Enter your database password. It is not stored on your device.':'Create the encrypted JSON database on this device first. Use a strong password of at least 10 characters. Use the same password on all devices.';$('confirmRow').classList.toggle('hidden',exists);$('unlockButton').textContent=exists?'Unlock':'Create local database';$('password').value=$('confirmPassword').value='';$('lockError').textContent=''}
 $('unlockForm').onsubmit=e=>{e.preventDefault();const status=response(Native.status()),pw=$('password').value;if(!status.exists&&(pw.length<10||pw!==$('confirmPassword').value)){$('lockError').textContent='Use at least 10 characters and make sure both passwords match.';return}
-$('unlockButton').disabled=true;$('lockError').textContent='Opening encrypted database…';setTimeout(()=>{const r=response(Native.unlock(pw,JSON.stringify(initialData())));$('unlockButton').disabled=false;$('password').value=$('confirmPassword').value='';if(!r.ok){$('lockError').textContent=r.message;return}unlocked=true;applyData(r.data);$('lockScreen').classList.add('hidden');$('app').inert=false;settings();scheduleSync();processShares()},80)};
-$('lockApp').onclick=()=>{if(!unlocked)return;clearTimeout(syncTimer);if(!saveLists())return;Native.lock();unlocked=false;lists=[];items=[];$('list').innerHTML='';$('listTitle').textContent='Cartlist';$('total').textContent='—';$('search').value='';$('shopFilter').innerHTML='';$('listSelect').innerHTML='';$('cloudDialog').close();$('editor').close();$('listDialog').close();lockScreen()};
+$('unlockButton').disabled=true;$('lockError').textContent='Opening encrypted database…';setTimeout(()=>{const r=response(Native.unlock(pw,JSON.stringify(initialData())));$('unlockButton').disabled=false;$('password').value=$('confirmPassword').value='';if(!r.ok){$('lockError').textContent=r.message;return}unlocked=true;applyData(r.data);$('lockScreen').classList.add('hidden');$('app').inert=false;settings();scheduleSync();refreshFirebaseStatus();processShares()},80)};
+$('lockApp').onclick=()=>{if(!unlocked)return;clearTimeout(syncTimer);clearTimeout(fbTimer);if(!saveLists())return;Native.lock();unlocked=false;fbGeneration++;fbAuth={configured:false};fbLocal={uid:'',project:'',shadow:{}};lists=[];items=[];$('firebaseDialog').close();$('fbPassword').value='';$('fbInviteCode').value='';$('fbMemberRows').innerHTML='';$('list').innerHTML='';$('listTitle').textContent='Cartlist';$('total').textContent='—';$('search').value='';$('shopFilter').innerHTML='';$('listSelect').innerHTML='';$('cloudDialog').close();$('editor').close();$('listDialog').close();lockScreen()};
 setInterval(()=>{if(unlocked&&syncMode!=='local'&&!syncConflict)doSync(true)},60000);
+function fbRequest(action,payload={}){
+    return new Promise(resolve=>{
+        const token=crypto.randomUUID();fbRequests.set(token,resolve);
+        try{Native.firebaseRequest(token,action,JSON.stringify(payload))}catch(e){fbRequests.delete(token);resolve({ok:false,message:'Firebase is not available in this build.'})}
+    });
+}
+function fbMessage(msg){$('fbResult').textContent=msg||''}
+function sameAccount(){return !!fbAuth.uid&&fbAuth.uid===fbLocal.uid&&fbAuth.project===fbLocal.project}
+function fbUI(){
+    if(!unlocked)return;
+    $('fbConfigure').classList.toggle('hidden',!!fbAuth.configured);
+    $('fbLogin').classList.toggle('hidden',!fbAuth.configured||!!fbAuth.uid);
+    $('fbSignedIn').classList.toggle('hidden',!fbAuth.uid);
+    $('fbConnection').textContent=fbAuth.configured?'Project: '+fbAuth.project:'Configure Firebase to share lists between accounts.';
+    $('fbCurrentAccount').textContent=fbAuth.email||'Account';
+    const l=activeList();$('fbCurrentList').textContent=l?.name||'';
+    $('fbShare').classList.toggle('hidden',!!l?.cloud);
+    $('fbInvite').classList.toggle('hidden',l?.cloudRole!=='owner'||!sameAccount());
+    $('fbMembers').classList.toggle('hidden',l?.cloudRole!=='owner'||!sameAccount());
+    $('fbBanner').textContent=fbLocal.uid?(sameAccount()?'Shared lists · local changes saved':'Shared lists · reconnect original account'):'Private lists · optional account-based sharing';
+    $('fbSync').disabled=fbBusy||!sameAccount();
+    $('fbShare').disabled=fbBusy||!!l?.cloud||!sameAccount();
+    $('fbJoin').disabled=fbBusy||!sameAccount();
+}
+function localModeRequired(){if(syncMode!=='local'){fbMessage('Switch Storage to local-only mode before enabling Firebase.');return false}return true}
+async function refreshFirebaseStatus(){
+    if(!unlocked||typeof Native.firebaseRequest!=='function')return;
+    const generation=fbGeneration,r=await fbRequest('status');
+    if(!unlocked)return;if(!r.ok){fbMessage(r.message);return}
+    fbAuth=r;
+    if(!fbLocal.uid&&r.uid&&syncMode==='local'){fbLocal={uid:r.uid,project:r.project,shadow:{}};saveLists()}
+    fbUI();if(sameAccount())scheduleFirebase();
+}
+window.nativeFirebaseResult=(token,raw)=>{
+    const r=response(raw);
+    if(token==='watch'){if(unlocked)scheduleFirebase();return}
+    if(token==='configFile'){if(unlocked){if(r.ok){fbAuth=r;fbUI();fbMessage('Firebase configuration loaded. Sign in or create an account.')}else fbMessage(r.message)}return}
+    const resolve=fbRequests.get(token);if(resolve){fbRequests.delete(token);resolve(r)}
+};
+function showFirebase(){
+    if(!unlocked)return;$('fbInviteBox').classList.add('hidden');$('fbMemberRows').innerHTML='';fbUI();
+    if(!$('firebaseDialog').open)$('firebaseDialog').showModal();refreshFirebaseStatus();
+}
+$('fbOpen').onclick=$('firebaseSettings').onclick=showFirebase;
+$('fbClose').onclick=()=>$('firebaseDialog').close();
+$('fbConfigFile').onclick=()=>{if(localModeRequired())Native.firebaseConfigFile()};
+async function fbLogin(action){
+    if(fbBusy||!localModeRequired())return;
+    const email=$('fbEmail').value.trim(),password=$('fbPassword').value;
+    if(!email||(!password&&action!=='reset')){fbMessage('Enter your email and password.');return}
+    fbBusy=true;fbMessage('Connecting…');
+    const r=await fbRequest(action,{email,password});$('fbPassword').value='';fbBusy=false;
+    if(!unlocked)return;
+    if(!r.ok){fbMessage(r.message);return}
+    if(action==='reset'){fbMessage(r.message);return}
+    fbAuth=r;
+    if(fbLocal.uid&&(fbLocal.uid!==r.uid||fbLocal.project!==r.project)){
+       await fbRequest('signout');fbAuth={configured:true,project:r.project};fbUI();fbMessage('Sign in using the original account for these local shared lists.');return
+    }
+    fbLocal.uid=r.uid;fbLocal.project=r.project;saveLists();fbUI();fbMessage('Signed in.');scheduleFirebase();
+}
+$('fbSignIn').onclick=()=>fbLogin('signin');$('fbSignUp').onclick=()=>fbLogin('signup');$('fbReset').onclick=()=>fbLogin('reset');
+function sharedMap(){return Object.fromEntries(lists.filter(l=>l.cloud).map(l=>[l.id,{id:l.id,name:l.name,items:l.items}]))}
+function scheduleFirebase(){
+    clearTimeout(fbTimer);
+    if(unlocked&&sameAccount()&&syncMode==='local')fbTimer=setTimeout(doFirebaseSync,900);
+}
+async function doFirebaseSync(){
+    if(!unlocked||!sameAccount()||syncMode!=='local'||fbBusy||importBusy||priceJob||syncBusy||$('editor').open||$('listDialog').open||$('priceDialog').open)return;
+    if(!saveLists())return;
+    fbBusy=true;fbUI();$('fbBanner').textContent='Synchronising shared lists…';const generation=fbGeneration,uid=fbLocal.uid;
+    const r=await fbRequest('sync',{uid,local:sharedMap(),base:fbLocal.shadow||{}});
+    fbBusy=false;if(!unlocked||!sameAccount()||uid!==fbLocal.uid)return;
+    if(!r.ok){fbUI();$('fbBanner').textContent='Offline or Firebase unavailable · local data kept';fbMessage(r.message);return}
+    if(generation!==fbGeneration||importBusy||priceJob||$('editor').open||$('listDialog').open||$('priceDialog').open){scheduleFirebase();return}
+    if(r.conflicts){const backup=response(Native.firebaseBackup());if(!backup.ok){fbMessage('Conflict backup could not be saved; local data kept.');return}}
+    const previous={lists,activeId,fbLocal},remote=r.lists||[],remoteIds=new Set(remote.map(l=>l.id));
+    const local=lists.filter(l=>!l.cloud).slice();
+    // If membership was revoked, preserve previously authorised cached data as a private local copy.
+    for(const l of lists.filter(l=>l.cloud&&!remoteIds.has(l.id))){const copy={...l,id:crypto.randomUUID(),name:l.name+' (local copy)'};delete copy.cloud;delete copy.cloudRole;local.push(copy)}
+    lists=[...local,...remote];if(!lists.length)lists=initialData().lists;
+    if(fbWanted&&lists.some(l=>l.id===fbWanted)){activeId=fbWanted;fbWanted=''}
+    if(!lists.some(l=>l.id===activeId))activeId=lists[0].id;items=activeList().items;
+    fbLocal={...fbLocal,shadow:Object.fromEntries(remote.map(l=>[l.id,JSON.parse(JSON.stringify({id:l.id,name:l.name,items:l.items}))]))};
+    if(!saveLists()){lists=previous.lists;activeId=previous.activeId;fbLocal=previous.fbLocal;items=activeList().items;render();return}
+    if(activeId!==previous.activeId)resetFilters();render();fbUI();$('fbBanner').textContent='Shared lists · synchronised';
+    fbMessage(r.conflicts?r.conflicts+' concurrent change(s): cloud value kept; previous local file backed up.':'Shared lists synchronised.');
+}
+$('fbSync').onclick=doFirebaseSync;
+$('fbShare').onclick=async()=>{
+    if(fbBusy||!sameAccount()||!localModeRequired()||activeList().cloud)return;
+    const sourceId=activeId,name=activeList().name,id=crypto.randomUUID();
+    if(!confirm('Share "'+name+'" with other Firebase accounts? The shopping list contents will be stored in your Firebase project.'))return;
+    fbBusy=true;fbUI();fbMessage('Creating shared list…');
+    let r=await fbRequest('create',{id,name});fbBusy=false;
+    if(!unlocked)return;if(!r.ok){fbUI();fbMessage(r.message);return}
+    const source=lists.find(l=>l.id===sourceId);
+    if(source&&!source.cloud){const old={...source};source.id=id;source.cloud=true;source.cloudRole='owner';fbLocal.shadow[id]={id,name,items:[]};
+      if(activeId===sourceId)activeId=id;items=activeList().items;
+      if(!saveLists()){Object.assign(source,old);delete source.cloud;delete source.cloudRole;delete fbLocal.shadow[id];activeId=sourceId;items=activeList().items;render();return}
+    }
+    render();fbUI();fbMessage('Shared list created. Uploading products…');scheduleFirebase();
+};
+$('fbInvite').onclick=async()=>{
+    if(fbBusy||!sameAccount()||activeList().cloudRole!=='owner')return;fbBusy=true;fbMessage('Creating invitation…');
+    const r=await fbRequest('invite',{id:activeId});fbBusy=false;if(!unlocked)return;
+    if(!r.ok){fbMessage(r.message);return}$('fbInviteCode').value=r.code;$('fbInviteBox').classList.remove('hidden');fbMessage('Send this single-use code to a person you trust. It expires after 7 days.');
+};
+$('fbCopy').onclick=()=>{Native.firebaseCopyInvite($('fbInviteCode').value);fbMessage('Invitation copied.')};
+$('fbJoin').onclick=async()=>{
+    if(fbBusy||!sameAccount()||!localModeRequired())return;const code=$('fbJoinCode').value.trim();if(!code)return;
+    fbBusy=true;fbMessage('Joining list…');const r=await fbRequest('join',{code});fbBusy=false;if(!unlocked)return;
+    if(!r.ok){fbMessage(r.message);return}$('fbJoinCode').value='';fbWanted=r.listId;fbMessage('Invitation accepted. Downloading list…');scheduleFirebase();
+};
+$('fbLoadMembers').onclick=async()=>{
+    if(fbBusy||!sameAccount()||activeList().cloudRole!=='owner')return;const id=activeId;
+    fbBusy=true;const r=await fbRequest('members',{id});fbBusy=false;if(!unlocked)return;
+    if(!r.ok){fbMessage(r.message);return}
+    $('fbMemberRows').innerHTML='';for(const m of r.members||[]){const row=document.createElement('div');row.className='fb-member';
+      const text=document.createElement('span');text.textContent=(m.email||m.uid)+' · '+m.role;row.append(text);
+      if(m.role!=='owner'){const b=document.createElement('button');b.className='ghost danger';b.textContent='Remove';b.onclick=async()=>{
+        if(fbBusy||!confirm('Remove this account from the shared list?'))return;fbBusy=true;
+        const result=await fbRequest('revoke',{id,uid:m.uid});fbBusy=false;if(!unlocked)return;
+        fbMessage(result.ok?'Access removed. Previously downloaded copies cannot be remotely erased.':result.message);if(result.ok)$('fbLoadMembers').onclick();
+      };row.append(b)}$('fbMemberRows').append(row)}
+};
+$('fbSignOut').onclick=async()=>{
+    if(fbBusy||!confirm('Disconnect this account? Shared lists become private local copies on this device. Unsynced edits will not be uploaded.'))return;
+    const before={lists,activeId,fbLocal},copies=lists.map(l=>{if(!l.cloud)return l;const c={...l,id:crypto.randomUUID(),name:l.name+' (local copy)'};if(activeId===l.id)activeId=c.id;delete c.cloud;delete c.cloudRole;return c});
+    lists=copies;items=activeList().items;fbLocal={uid:'',project:'',shadow:{}};
+    if(!saveLists()){lists=before.lists;activeId=before.activeId;fbLocal=before.fbLocal;items=activeList().items;return}
+    clearTimeout(fbTimer);fbBusy=true;const r=await fbRequest('signout');fbBusy=false;if(!unlocked)return;
+    if(r.ok)fbAuth=r;render();fbUI();fbMessage(r.ok?'Account disconnected. Local copies kept.':r.message);
+};
+setInterval(()=>{if(unlocked&&sameAccount()&&!fbBusy)doFirebaseSync()},60000);
 lockScreen();lockShareHint();
 </script></body></html>

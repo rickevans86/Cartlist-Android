@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner(listId) {
+      return signedIn() && get(/databases/$(database)/documents/lists/$(listId)).data.owner == request.auth.uid;
+    }
+    function isMember(listId) {
+      return signedIn() && exists(/databases/$(database)/documents/lists/$(listId)/members/$(request.auth.uid));
+    }
+    function ownerAfter(listId) {
+      return signedIn() && getAfter(/databases/$(database)/documents/lists/$(listId)).data.owner == request.auth.uid;
+    }
+    function validName(name) { return name is string && name.size() > 0 && name.size() <= 80; }
+    match /lists/{listId} {
+      allow get: if isMember(listId);
+      allow list: if false;
+      allow create: if signedIn() &&
+        request.resource.data.keys().hasOnly(['owner','name']) &&
+        request.resource.data.owner == request.auth.uid && validName(request.resource.data.name);
+      allow update: if isMember(listId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']) && validName(request.resource.data.name);
+      allow delete: if false;
+      match /items/{itemId} {
+        allow read: if isMember(listId);
+        allow create, update: if isMember(listId) && validItem(request.resource.data,itemId);
+        allow delete: if isMember(listId);
+        function validItem(d, key) {
+          return d.keys().hasOnly(['id','name','shop','price','currency','qty','url','notes','image','done']) &&
+            d.id == key && d.name is string && d.name.size() > 0 && d.name.size() <= 240 &&
+            d.shop is string && d.shop.size() > 0 && d.shop.size() <= 100 &&
+            (d.price == null || (d.price is number && d.price >= 0 && d.price <= 1000000000)) &&
+            d.currency is string && d.currency.size() <= 8 &&
+            d.qty is int && d.qty >= 1 && d.qty <= 999 &&
+            d.url is string && d.url.size() <= 4096 && d.notes is string && d.notes.size() <= 300 &&
+            d.image is string && d.image.size() <= 8192 && d.done is bool;
+        }
+      }
+      match /members/{uid} {
+        allow get: if signedIn() && (request.auth.uid == uid || owner(listId));
+        allow list: if owner(listId);
+        allow create: if signedIn() && request.auth.uid == uid &&
+          request.resource.data.keys().hasOnly(['role','email','invite']) &&
+          request.resource.data.email is string && request.resource.data.email.size() <= 320 &&
+          request.resource.data.email == request.auth.token.email &&
+          ( (request.resource.data.role == 'owner' && ownerAfter(listId) && request.resource.data.invite == '') ||
+            (request.resource.data.role == 'editor' && request.resource.data.invite is string &&
+            request.resource.data.invite.matches('^[a-f0-9]{64}$') &&
+            get(/databases/$(database)/documents/lists/$(listId)/invites/$(request.resource.data.invite)).data.expiresAt > request.time &&
+            !existsAfter(/databases/$(database)/documents/lists/$(listId)/invites/$(request.resource.data.invite))) );
+        allow update: if false;
+        allow delete: if owner(listId) && resource.data.role != 'owner';
+      }
+      match /invites/{token} {
+        allow get, list: if owner(listId);
+        allow delete: if owner(listId) || (signedIn() &&
+          !exists(/databases/$(database)/documents/lists/$(listId)/members/$(request.auth.uid)) &&
+          getAfter(/databases/$(database)/documents/lists/$(listId)/members/$(request.auth.uid)).data.invite == token);
+        allow create: if owner(listId) && token.matches('^[a-f0-9]{64}$') &&
+          request.resource.data.keys().hasOnly(['expiresAt']) &&
+          request.resource.data.expiresAt is timestamp &&
+          request.resource.data.expiresAt > request.time &&
+          request.resource.data.expiresAt <= request.time + duration.value(8,'d');
+        allow update: if false;
+      }
+    }
+    match /users/{uid}/sharedLists/{listId} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['role']) &&
+        request.resource.data.role == getAfter(/databases/$(database)/documents/lists/$(listId)/members/$(uid)).data.role;
+      allow update: if false;
+      allow delete: if owner(listId) && get(/databases/$(database)/documents/lists/$(listId)/members/$(uid)).data.role != 'owner';
+    }
+  }
+}
