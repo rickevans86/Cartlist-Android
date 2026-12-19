@@ -38,6 +38,7 @@ jobs:
         run: |
           node scripts/test-ui.mjs
           node scripts/test-firebase-ui.mjs
+          node scripts/test-drive-setup.mjs
       - name: Test Firebase access rules (emulator)
         run: |
           npm install --prefix firebase-tests --no-audit --no-fund

@@ -20,9 +20,12 @@ import java.util.regex.*;
 
 public class MainActivity extends Activity {
     private static final String HOME="https://cartlist.local/index.html";
-    private static final int OPEN=10, EXPORT=11, BACKUP=12, CSV=13, FIREBASE_CONFIG=14;
+    private static final int OPEN=10, EXPORT=11, BACKUP=12, CSV=13, FIREBASE_CONFIG=14, FIRST_OPEN=15;
     private WebView web;
     private Database db;
+    private SavedPassword savedPassword;
+    private Uri firstUri;
+    private int firstGrant;
     private FirebaseSync firebase;
     private android.content.SharedPreferences prefs;
     private final ExecutorService io=Executors.newSingleThreadExecutor();
@@ -32,7 +35,7 @@ public class MainActivity extends Activity {
     private String conflictRemote="",conflictLocal="";
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
-        db=new Database(getFilesDir());firebase=new FirebaseSync(this);firebase.setWatchCallback(e->firebaseEvent("watch",e));prefs=getSharedPreferences("sync",MODE_PRIVATE);
+        db=new Database(getFilesDir());savedPassword=new SavedPassword(this);firebase=new FirebaseSync(this);firebase.setWatchCallback(e->firebaseEvent("watch",e));prefs=getSharedPreferences("sync",MODE_PRIVATE);
         web=new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);
@@ -79,28 +82,34 @@ public class MainActivity extends Activity {
     void openExternal(String link){runOnUiThread(()->{try{Uri u=Uri.parse(link);if("https".equalsIgnoreCase(u.getScheme())||"http".equalsIgnoreCase(u.getScheme()))startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception ignored){}});}
     private JSONObject result(boolean ok,String msg){try{return new JSONObject().put("ok",ok).put("message",msg);}catch(Exception e){throw new RuntimeException(e);}}
     private String failure(Exception e){return result(false,e instanceof javax.crypto.AEADBadTagException?"Wrong password, or the encrypted file was damaged.":e.getMessage()==null?"Operation failed.":e.getMessage()).toString();}
-    private JSONObject state() throws Exception{return result(true,"").put("exists",db.exists()).put("unlocked",db.unlocked()).put("mode",prefs.getString("mode","local")).put("link",prefs.getString("link","")).put("hasBackup",db.hasBackup());}
+    private JSONObject state() throws Exception{return result(true,"").put("exists",db.exists()).put("unlocked",db.unlocked()).put("mode",prefs.getString("mode","local")).put("link",prefs.getString("link","")).put("hasBackup",db.hasBackup()).put("remembered",savedPassword.exists()).put("firstSelected",firstUri!=null).put("lastSync",prefs.getLong("lastSync",0));}
     private void event(JSONObject data){runOnUiThread(()->{if(web!=null&&!isFinishing())web.evaluateJavascript("window.nativeEvent && window.nativeEvent("+JSONObject.quote(data.toString())+")",null);});}
     private void firebaseEvent(String request,JSONObject data){runOnUiThread(()->{if(web!=null&&!isFinishing()&&!isDestroyed())web.evaluateJavascript("window.nativeFirebaseResult && window.nativeFirebaseResult("+JSONObject.quote(request)+","+JSONObject.quote(data.toString())+")",null);});}
+    private void firstEvent(boolean ok,String message){try{event(result(ok,message).put("firstSetup",true));}catch(Exception ignored){}}
     private void eventError(Exception e){try{event(new JSONObject(failure(e)));}catch(Exception ignored){}}
     private void chooseFile(int code,String name){
         runOnUiThread(()->{
             try{
-                Intent i=new Intent(code==OPEN||code==FIREBASE_CONFIG?Intent.ACTION_OPEN_DOCUMENT:Intent.ACTION_CREATE_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(code==OPEN||code==FIREBASE_CONFIG?"*/*":code==CSV?"text/csv":"application/json");
+                Intent i=new Intent(code==OPEN||code==FIRST_OPEN||code==FIREBASE_CONFIG?Intent.ACTION_OPEN_DOCUMENT:Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(code==OPEN||code==FIRST_OPEN||code==FIREBASE_CONFIG?"*/*":code==CSV?"text/csv":"application/json");
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-                if(code!=OPEN&&code!=FIREBASE_CONFIG)i.putExtra(Intent.EXTRA_TITLE,name);
+                if(code!=OPEN&&code!=FIRST_OPEN&&code!=FIREBASE_CONFIG)i.putExtra(Intent.EXTRA_TITLE,name);
                 startActivityForResult(i,code);
-            }catch(Exception e){eventError(e);}
+            }catch(Exception e){if(code==FIRST_OPEN)firstEvent(false,e.getMessage());else eventError(e);}
         });
     }
     @Override protected void onActivityResult(int request,int status,Intent data){
         super.onActivityResult(request,status,data);
-        if(status!=RESULT_OK||data==null||data.getData()==null)return;
+        if(status!=RESULT_OK||data==null||data.getData()==null){if(request==FIRST_OPEN)firstEvent(false,"No file selected.");return;}
         Uri uri=data.getData();int flags=data.getFlags();
         io.execute(()->{synchronized(MainActivity.this){
             try{
-                if(request==FIREBASE_CONFIG){
+                if(request==FIRST_OPEN){
+                    if(db.exists())throw new IOException("A local database already exists.");
+                    int grant=flags&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                    if(grant!=(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION))throw new IOException("Choose a writable database file in Google Drive.");
+                    firstUri=uri;firstGrant=grant;firstEvent(true,"Database selected. Enter its existing password.");
+                }else if(request==FIREBASE_CONFIG){
                     db.requireUnlocked();String raw=new String(Database.bounded(getContentResolver().openInputStream(uri),131072),StandardCharsets.UTF_8);
                     firebase.submit("configure",new JSONObject().put("json",raw).toString(),e->firebaseEvent("configFile",e));
                 }else if(request==OPEN){
@@ -117,7 +126,7 @@ public class MainActivity extends Activity {
                     if(bytes==null)throw new IOException("Nothing to export.");
                     writeDocument(uri,bytes);csvPending=null;event(result(true,request==CSV?"CSV exported.":"Encrypted JSON file exported."));
                 }
-            }catch(Exception e){if(request==FIREBASE_CONFIG)firebaseEvent("configFile",result(false,e.getMessage()));else eventError(e);}
+            }catch(Exception e){if(request==FIRST_OPEN)firstEvent(false,e.getMessage());else if(request==FIREBASE_CONFIG)firebaseEvent("configFile",result(false,e.getMessage()));else eventError(e);}
         }});
     }
     private byte[] readDocument(Uri uri)throws Exception{return Database.bounded(getContentResolver().openInputStream(uri),Database.MAX_BYTES);}
@@ -158,7 +167,7 @@ public class MainActivity extends Activity {
         throw new IOException("Cloud sync is disabled.");
     }
     private boolean writable(){return "document".equals(prefs.getString("mode","local"));}
-    private void base(String h){prefs.edit().putString("baseLocal",h).putString("baseRemote",h).apply();conflictLocal=conflictRemote="";}
+    private void base(String h){prefs.edit().putString("baseLocal",h).putString("baseRemote",h).putLong("lastSync",System.currentTimeMillis()).apply();conflictLocal=conflictRemote="";}
     private JSONObject sync(boolean explicit)throws Exception{
         db.requireUnlocked();
         if("local".equals(prefs.getString("mode","local")))return result(true,"Local mode — no cloud connection.");
@@ -184,9 +193,36 @@ public class MainActivity extends Activity {
     }
     public final class Bridge {
         @JavascriptInterface public String status(){synchronized(MainActivity.this){try{return state().toString();}catch(Exception e){return failure(e);}}}
-        @JavascriptInterface public String unlock(String pw,String initial){synchronized(MainActivity.this){char[] pass=pw.toCharArray();try{String data=db.exists()?db.unlock(pass):db.create(pass,initial);return result(true,"Database unlocked.").put("data",new JSONObject(data)).toString();}catch(Exception e){return failure(e);}finally{Arrays.fill(pass,'\0');}}}
+        @JavascriptInterface public void chooseFirstDatabase(){synchronized(MainActivity.this){if(!db.exists())chooseFile(FIRST_OPEN,null);}}
+        @JavascriptInterface public void clearFirstDatabase(){synchronized(MainActivity.this){firstUri=null;firstGrant=0;}}
+        @JavascriptInterface public String unlock(String pw,String initial,boolean remember){synchronized(MainActivity.this){
+            char[] pass=pw.toCharArray();
+            try{
+                String data;
+                if(db.exists())data=db.unlock(pass);
+                else if(firstUri!=null){
+                    Uri uri=firstUri;int grant=firstGrant;byte[] bytes=readDocument(uri);
+                    getContentResolver().takePersistableUriPermission(uri,grant);
+                    try{data=db.importFirst(bytes,pass);}
+                    catch(Exception e){try{getContentResolver().releasePersistableUriPermission(uri,grant);}catch(Exception ignored){}throw e;}
+                    prefs.edit().putString("mode","document").putString("uri",uri.toString()).apply();
+                    base(Database.hash(bytes));firstUri=null;firstGrant=0;
+                }else data=db.create(pass,initial);
+                JSONObject r=result(true,"Database unlocked.").put("data",new JSONObject(data));
+                try{if(remember)savedPassword.save(pass);else savedPassword.forget();}
+                catch(Exception e){try{savedPassword.forget();}catch(Exception ignored){}r.put("warning","Database opened, but the unlock key could not be saved or cleared. Keep your password safe.");}
+                return r.toString();
+            }catch(Exception e){return failure(e);}finally{Arrays.fill(pass,'\0');}
+        }}
+        @JavascriptInterface public String unlockRemembered(){synchronized(MainActivity.this){
+            char[] pass=null;
+            try{if(!db.exists())throw new IOException("No local database.");pass=savedPassword.load();return result(true,"Database unlocked.").put("data",new JSONObject(db.unlock(pass))).toString();}
+            catch(Exception e){try{savedPassword.forget();}catch(Exception ignored){}return result(false,"Saved unlock key unavailable. Enter your database password.").toString();}
+            finally{if(pass!=null)Arrays.fill(pass,'\0');}
+        }}
+        @JavascriptInterface public String forgetKey(){synchronized(MainActivity.this){try{savedPassword.forget();return result(true,"Saved unlock key removed.").toString();}catch(Exception e){return failure(e);}}}
         @JavascriptInterface public String save(String json){synchronized(MainActivity.this){try{db.save(json);return result(true,"Saved locally.").toString();}catch(Exception e){return failure(e);}}}
-        @JavascriptInterface public void lock(){synchronized(MainActivity.this){db.lock();firebase.pause();}}
+        @JavascriptInterface public String lock(){synchronized(MainActivity.this){db.lock();firebase.pause();try{savedPassword.forget();return result(true,"Locked and saved unlock key removed.").toString();}catch(Exception e){return failure(e);}}}
         @JavascriptInterface public void firebaseRequest(String request,String action,String payload){
             synchronized(MainActivity.this){if(!db.unlocked()){firebaseEvent(request,result(false,"Unlock Cartlist first."));return;}}
             if(request==null||request.length()>100||action==null||payload==null||payload.length()>12*1024*1024)return;

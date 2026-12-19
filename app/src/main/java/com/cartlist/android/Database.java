@@ -82,6 +82,14 @@ final class Database {
         lock();password=pw.clone();salt=Crypto.random(Crypto.SALT_BYTES);key=Crypto.derive(password,salt);
         try{writeAtomic(local,serialize(json));return json;}catch(Exception e){lock();throw e;}
     }
+    // Join without creating an empty database or replacing any existing local data.
+    String importFirst(byte[] remote,char[] pw) throws Exception{
+        if(exists())throw new IOException("Database already exists.");
+        String json=decode(remote,pw);JSONObject env=envelope(remote);
+        byte[] remoteSalt=dec(env.getString("salt")),remoteKey=Crypto.derive(pw,remoteSalt);
+        try{writeAtomic(local,remote);lock();password=pw.clone();salt=remoteSalt;key=remoteKey;return json;}
+        catch(Exception e){Crypto.wipe(remoteKey);throw e;}
+    }
     String unlock(char[] pw) throws Exception{
         byte[] bytes=read();
         String json=decode(bytes,pw);JSONObject e=envelope(bytes);

@@ -24,3 +24,8 @@ CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50478001887
 | Firebase live two-device sync | Pending user Firebase configuration and device tests | Unassigned |
 
 Firebase setup instructions: docs/firebase-setup.md. Rules: firestore.rules.
+
+
+| Google Drive first-run connection and device-only remembered unlock | Implemented; mock UI passed; Android CI and provider testing pending | ChatGPT |
+
+Next for v1.3.0: install on two Android devices, connect a writable shared Drive file directly at setup, verify wrong-password retry, restart/offline auto-unlock and Lock/Forget behavior. Verify two-way sync and existing conflicts.
