@@ -27,3 +27,5 @@ The corrected GitHub Actions run completed unit tests, Android compilation and r
 ChatGPT added an Android ACTION_SEND text/plain target, cold/warm intent handling, title-plus-URL extraction and a bounded in-memory pending share queue. Shared product links wait for password unlock, use the existing import/review flow, and avoid duplicate entries in the active list. Fixed malformed item-list selector option markup.
 
 Added an Update prices action for the active list. Async per-link refresh uses the existing metadata parser; only explicit, same-currency, non-ambiguous prices change. Unavailable and uncertain prices are retained. Progress, cancellation, results, and local persistence are supported. Native share extraction tests and a mock native bridge UI regression test passed locally; actual browser Share and retailer results still require device testing. Version bumped to 1.1.0 (code 2).
+
+GitHub Actions run 50434762595 passed share/price-refresh mock UI tests, Java unit tests and Android compilation, then published the v1.1.0 debug APK and checksum. Real-device browser-share flow, prices and signature-compatible upgrades remain unverified.
