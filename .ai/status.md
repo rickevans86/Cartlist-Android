@@ -54,3 +54,6 @@ CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50556973084 —
 | Temporary side-by-side v1.4.0 preview APK | Tests, build and signature passed; separate non-latest prerelease published; device testing pending | ChatGPT |
 
 Preview: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.4.0-preview — permanent production signing not affected.
+
+
+Owner confirmed the two release signing secrets and public certificate variable were entered manually. ChatGPT requested a fresh main build to validate the configured permanent signing identity. No signing credentials committed; validation and release publication pending.

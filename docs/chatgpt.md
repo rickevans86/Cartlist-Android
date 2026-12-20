@@ -71,3 +71,6 @@ At owner's request ChatGPT built a side-by-side debug-signed preview on branch `
 
 Preview: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.4.0-preview
 CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50559385400
+
+
+Owner confirmed the two release signing secrets and public certificate variable were entered manually. ChatGPT requested a fresh main build to validate the configured permanent signing identity. No signing credentials committed; validation and release publication pending.
