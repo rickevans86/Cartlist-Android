@@ -50,3 +50,7 @@ CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50554827273 —
 v1.4.0: production APK signing still requires owner secrets. Google Drive databases remain compatible; Firebase users must deploy updated Firestore rules before syncing items with club prices. Live retailer extraction/device testing pending.
 
 CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50556973084 — release build and disposable-key tests passed; permanent signing failed; publication skipped.
+
+| Temporary side-by-side v1.4.0 preview APK | Tests, build and signature passed; separate non-latest prerelease published; device testing pending | ChatGPT |
+
+Preview: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.4.0-preview — permanent production signing not affected.

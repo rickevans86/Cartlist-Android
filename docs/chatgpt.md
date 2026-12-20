@@ -63,3 +63,11 @@ Run 50554827273 passed UI, emulator, JVM, unsigned release APK compilation and d
 ChatGPT added optional clubPrice on items, BCF membership price-spec extraction plus explicit Club Price label in scoped product header, separate normal and club-eligible totals, editable club price, CSV and price refresh. Only reliable matching-currency prices update; ambiguous or incomplete club data retains earlier value, verified missing offer clears it. Existing encrypted data requires no migration, new field optional; Firebase supports optional field and updated rules (deploy rules before club-price sync). Tested mock UI for club-only refresh, ambiguity retention, editing and offer end. JVM fixtures are based on visible BCF product price/labels and synthetic structured markup, not a raw live HTTP capture; actual Android fetch needs testing. CI pending. Permanent release-signing requirements unchanged.
 
 CI run 50556973084 passed UI regression tests, Firebase emulator rules, Android JVM tests and release APK build, and disposable signing tests. Production signing failed; release publication was skipped. No v1.4.0 APK published. Live BCF device validation is still pending.
+
+
+## Temporary v1.4.0 preview
+
+At owner's request ChatGPT built a side-by-side debug-signed preview on branch `preview/v1.4.0` (app ID `com.cartlist.android.preview`, label Cartlist Preview). UI/JVM tests, build, preview package ID and APK signature verification passed. Run 50559191327 failed only on Actions artifact storage quota; run 50559385400 published a separate non-latest prerelease with verified APK and checksum assets. Main production signing and normal app ID are unchanged. Import a copy of the encrypted backup; preview has separate application storage and credentials. Firebase may need a separate Android app configuration. Live BCF/device validation still pending.
+
+Preview: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.4.0-preview
+CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50559385400
