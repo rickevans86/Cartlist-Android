@@ -53,4 +53,38 @@ public class ProductImporterTest {
         JSONObject incomplete=ProductImporter.parse(page.replace("<button id='add-to-cart'>Add to cart</button>",""),new URL("https://www.bcf.com.au/p/wanderer-caravan-starter-kit/630958.html"));
         assertFalse(incomplete.getBoolean("clubPriceSafe"));
     }
+    @Test public void supercheapAutoActualSaleSpecification()throws Exception{
+        String name="ToolPRO Automotive Tool Kit 198 Piece Series II";
+        JSONObject offers=new JSONObject().put("priceSpecification",new JSONArray()
+          .put(new JSONObject().put("@type","UnitPriceSpecification").put("price","399.00").put("priceCurrency","AUD").put("priceType","https://schema.org/StrikethroughPrice"))
+          .put(new JSONObject().put("@type","UnitPriceSpecification").put("price","198.00").put("priceCurrency","AUD")));
+        String page="<script type='application/ld+json'>"+new JSONObject().put("@type","Product").put("name",name).put("sku","697978").put("offers",offers)+"</script>"
+            +"<div>Now $198.00 Was $399.00</div><div>GET $5 CREDIT</div><div>4 payments $49.50</div>";
+        JSONObject r=ProductImporter.parse(page,new URL("https://www.supercheapauto.com.au/p/toolpro-toolpro-automotive-tool-kit-198-piece-series-ii/697978.html"));
+        assertEquals("Supercheap Auto",r.getJSONObject("item").getString("shop"));
+        assertEquals(198,r.getJSONObject("item").getDouble("price"),0.001);
+        assertEquals(399,r.getJSONObject("item").getDouble("retailPrice"),0.001);
+        assertTrue(r.getBoolean("retailPriceSafe"));assertTrue(r.getJSONObject("item").isNull("clubPrice"));
+    }
+    @Test public void commonRetailersExplicitComparePrice()throws Exception{
+        String[] hosts={"anacondastores.com","repco.com.au","bunnings.com.au","kmart.com.au","bigw.com.au","target.com.au","jbhifi.com.au","officeworks.com.au","harveynorman.com.au","woolworths.com.au","coles.com.au"};
+        String[] shops={"Anaconda","Repco","Bunnings","Kmart","BIG W","Target","JB Hi-Fi","Officeworks","Harvey Norman","Woolworths","Coles"};
+        String page="<script type='application/ld+json'>"+new JSONObject().put("@type","Product").put("name","Example").put("offers",new JSONObject().put("price",20).put("priceCurrency","AUD"))+"</script>"
+            +"<meta property='product:original_price:amount' content='30'><meta property='product:original_price:currency' content='AUD'>";
+        for(int i=0;i<hosts.length;i++){
+            JSONObject r=ProductImporter.parse(page,new URL("https://www."+hosts[i]+"/product/example"));
+            assertEquals(shops[i],r.getJSONObject("item").getString("shop"));
+            assertEquals(20,r.getJSONObject("item").getDouble("price"),0.001);
+            assertEquals(30,r.getJSONObject("item").getDouble("retailPrice"),0.001);
+            assertTrue(r.getBoolean("retailPriceSafe"));
+        }
+        JSONObject wrong=ProductImporter.parse(page.replace("content='AUD'","content='USD'"),new URL("https://www.jbhifi.com.au/products/example"));
+        assertFalse(wrong.getBoolean("retailPriceSafe"));assertTrue(wrong.getJSONObject("item").isNull("retailPrice"));
+    }
+    @Test public void previousPriceRefusesAmbiguityAndClearsVerifiedEndedSale()throws Exception{
+        JSONObject r=parse("Example","1","{\"priceSpecification\":[{\"price\":\"20.00\",\"priceCurrency\":\"AUD\"},{\"price\":\"30.00\",\"priceCurrency\":\"AUD\",\"priceType\":\"StrikethroughPrice\"},{\"price\":\"40.00\",\"priceCurrency\":\"AUD\",\"priceType\":\"ListPrice\"}]}");
+        assertFalse(r.getBoolean("retailPriceSafe"));assertTrue(r.getJSONObject("item").isNull("retailPrice"));assertEquals(20,r.getJSONObject("item").getDouble("price"),0.001);
+        JSONObject ended=parse("Example","1","{\"priceSpecification\":[{\"price\":\"30.00\",\"priceCurrency\":\"AUD\"}]}");
+        assertTrue(ended.getBoolean("retailPriceSafe"));assertTrue(ended.getJSONObject("item").isNull("retailPrice"));
+    }
 }

@@ -25,11 +25,12 @@ service cloud.firestore {
         allow create, update: if isMember(listId) && validItem(request.resource.data,itemId);
         allow delete: if isMember(listId);
         function validItem(d, key) {
-          return d.keys().hasOnly(['id','name','shop','price','clubPrice','currency','qty','url','notes','image','done']) &&
+          return d.keys().hasOnly(['id','name','shop','price','clubPrice','retailPrice','currency','qty','url','notes','image','done']) &&
             d.id == key && d.name is string && d.name.size() > 0 && d.name.size() <= 240 &&
             d.shop is string && d.shop.size() > 0 && d.shop.size() <= 100 &&
             (d.price == null || (d.price is number && d.price >= 0 && d.price <= 1000000000)) &&
             (!('clubPrice' in d) || d.clubPrice == null || (d.clubPrice is number && d.clubPrice >= 0 && d.clubPrice <= 1000000000)) &&
+            (!('retailPrice' in d) || d.retailPrice == null || (d.retailPrice is number && d.retailPrice >= 0 && d.retailPrice <= 1000000000)) &&
             d.currency is string && d.currency.size() <= 8 &&
             d.qty is int && d.qty >= 1 && d.qty <= 999 &&
             d.url is string && d.url.size() <= 4096 && d.notes is string && d.notes.size() <= 300 &&

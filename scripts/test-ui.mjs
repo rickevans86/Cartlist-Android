@@ -21,7 +21,7 @@ node('updatePrices').onclick();let job=jobs.at(-1);node('cancelPrices').onclick(
 // Refreshing club price alone must update even if the ordinary price is unchanged.
 refresh({ok:true,refreshSafe:true,clubPriceSafe:true,item:{price:4.25,clubPrice:2.50,currency:'AUD'}},4.25,/1 updated/);
 assert.equal(data.lists[0].items[0].clubPrice,2.50);
-assert.match(node('list').innerHTML,/Club Price \$2\.50/);
+assert.match(node('list').innerHTML,/Sale Price \(club\) \$2\.50/);
 assert.match(node('clubTotal').textContent,/\$2\.50/);
 refresh({ok:true,refreshSafe:true,clubPriceSafe:false,item:{price:4.25,clubPrice:null,currency:'AUD'}},4.25,/1 unchanged/);
 assert.equal(data.lists[0].items[0].clubPrice,2.50);
@@ -29,4 +29,17 @@ run('openEditor(items[0])');assert.equal(node('clubPrice').value,2.50);node('clu
 assert.equal(data.lists[0].items[0].clubPrice,2.20);
 refresh({ok:true,refreshSafe:true,clubPriceSafe:true,item:{price:4.25,clubPrice:null,currency:'AUD'}},4.25,/1 updated/);
 assert.equal(data.lists[0].items[0].clubPrice,null);assert.equal(node('clubTotal').textContent,'');
+// Public sale preserves the original price and uses current price for the amount payable.
+refresh({ok:true,refreshSafe:true,retailPriceSafe:true,item:{price:198,retailPrice:399,currency:'AUD'}},198,/1 updated/);
+assert.equal(data.lists[0].items[0].retailPrice,399);
+assert.match(node('list').innerHTML,/Retail Price \$399\.00/);
+assert.match(node('list').innerHTML,/Sale Price \$198\.00/);
+assert.equal(node('total').textContent,'$198.00');
+assert.match(node('retailTotal').textContent,/\$399\.00/);
+refresh({ok:true,refreshSafe:true,retailPriceSafe:false,item:{price:198,retailPrice:null,currency:'AUD'}},198,/1 unchanged/);
+assert.equal(data.lists[0].items[0].retailPrice,399);
+run('openEditor(items[0])');assert.equal(node('retailPrice').value,399);node('retailPrice').value='400';node('itemForm').onsubmit({preventDefault(){}});
+assert.equal(data.lists[0].items[0].retailPrice,400);
+refresh({ok:true,refreshSafe:true,retailPriceSafe:true,item:{price:399,retailPrice:null,currency:'AUD'}},399,/1 updated/);
+assert.equal(data.lists[0].items[0].retailPrice,null);assert.equal(node('retailTotal').textContent,'');
 console.log('Share, unlock, import, save, price updates, uncertain prices, currency mismatch, failure and cancellation passed');
