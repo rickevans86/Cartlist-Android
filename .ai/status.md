@@ -57,3 +57,5 @@ Preview: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.4.0-pre
 
 
 Owner confirmed the two release signing secrets and public certificate variable were entered manually. ChatGPT requested a fresh main build to validate the configured permanent signing identity. No signing credentials committed; validation and release publication pending.
+
+CI run 50560270436 passed UI, Firebase emulator, JVM/build and disposable signing. Production signing failed before signing because CARTLIST_SIGNING_CERT_SHA256 was absent from repository Actions variables; owner must add the public certificate fingerprint as a repository variable (not a secret or environment variable) and retry. No production APK published. Existing preview remains available.
