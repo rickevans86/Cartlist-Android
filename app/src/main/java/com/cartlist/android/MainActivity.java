@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.view.WindowInsets;
 import android.webkit.*;
 import org.json.*;
@@ -55,8 +56,25 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest r){if(HOME.equals(r.getUrl().toString()))return false;if(r.isForMainFrame())openExternal(r.getUrl().toString());return true;}
         });
-        if(Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);web.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});}
-        setContentView(web);receiveShare(getIntent());web.loadUrl(HOME);
+        // WebView padding does not reliably constrain the HTML viewport on Android 15+.
+        // Resize the entire WebView inside an inset-aware native parent instead.
+        FrameLayout content=new FrameLayout(this);
+        content.setBackgroundColor(0xff14634b);
+        content.addView(web,new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,FrameLayout.LayoutParams.MATCH_PARENT));
+        if(Build.VERSION.SDK_INT>=30){
+            getWindow().setDecorFitsSystemWindows(false);
+            content.setOnApplyWindowInsetsListener((v,insets)->{
+                android.graphics.Insets safe=insets.getInsets(WindowInsets.Type.systemBars()
+                        |WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+                // The union takes the maximum inset per edge, not bar + keyboard.
+                v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
+        setContentView(content);
+        content.requestApplyInsets();
+        receiveShare(getIntent());web.loadUrl(HOME);
     }
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);receiveShare(intent);}
     private void receiveShare(Intent intent){

@@ -104,3 +104,8 @@ ChatGPT removed active Firebase UI, Java bridge, SDK dependencies, rules/config,
 CI 50565931954 passed UI and Drive regressions, JVM parser and update release validation tests, Android APK build, disposable signing and permanent signing. v1.6.0 verified as latest stable GitHub release with APK and SHA-256 assets uploaded. Installer and true in-app upgrade to a subsequent version are not device-tested; Google Drive provider end-to-end validation pending.
 Release: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.6.0
 CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50565931954
+
+
+## v1.6.1 — Android system bar overlap hotfix
+
+ChatGPT addressed the reported Samsung screenshot showing the Cartlist toolbar under the status bar and scrolling content under the navigation bar. The previous listener padded the WebView itself, which did not reliably constrain the HTML viewport. A native FrameLayout now applies system-bar, display-cutout and IME insets to its own padding so the WebView is measured within safe bounds; it consumes the applied insets to avoid double spacing. Android 30+ uses dynamic insets and light system-bar icons over Cartlist green; earlier versions retain normal decor fitting. Explicit adjustResize supports keyboard use. Version 1.6.1 (code 10), same application ID and permanent signing; no database, Drive, product import or updater changes. CI pending; verify top toolbar touch targets, three-button and gesture navigation, keyboard and landscape on a real device. The user's prior screenshot is the reproduction; no Android device/emulator is available in the editing environment.
