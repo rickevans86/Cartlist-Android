@@ -4,7 +4,7 @@ on:
     branches: [preview/v1.4.0]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   preview:
     runs-on: ${{ vars.CARTLIST_RUNNER_LABEL || 'ubuntu-latest' }}
@@ -34,11 +34,14 @@ jobs:
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$apk"
           cp "$apk" Cartlist-Android-1.4.0-preview.apk
           sha256sum Cartlist-Android-1.4.0-preview.apk > Cartlist-Android-1.4.0-preview.apk.sha256
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Cartlist-Android-1.4.0-preview
-          path: |
-            Cartlist-Android-1.4.0-preview.apk
-            Cartlist-Android-1.4.0-preview.apk.sha256
-          retention-days: 7
-          if-no-files-found: error
+      - name: Publish temporary preview only
+        if: github.ref == 'refs/heads/preview/v1.4.0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release create v1.4.0-preview Cartlist-Android-1.4.0-preview.apk Cartlist-Android-1.4.0-preview.apk.sha256 \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Cartlist 1.4.0 Preview (temporary test APK)" \
+            --notes "Debug-signed side-by-side test app (com.cartlist.android.preview). Not a production update. Keep existing Cartlist installed; import an encrypted backup for testing. Separate app storage and credentials. Permanent release signing remains required for normal releases. Live BCF price retrieval still requires device testing."
