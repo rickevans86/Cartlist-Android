@@ -37,12 +37,7 @@ jobs:
       - name: Test Android UI logic
         run: |
           node scripts/test-ui.mjs
-          node scripts/test-firebase-ui.mjs
           node scripts/test-drive-setup.mjs
-      - name: Test Firebase access rules (emulator)
-        run: |
-          npm install --prefix firebase-tests --no-audit --no-fund
-          firebase-tests/node_modules/.bin/firebase emulators:exec --project demo-cartlist --only firestore "node firebase-tests/rules-test.mjs"
       - name: Test and build
         run: gradle --no-daemon testDebugUnitTest assembleRelease
       - name: Test signing with disposable key (never published)

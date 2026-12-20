@@ -3,10 +3,10 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const html=fs.readFileSync(new URL('../app/src/main/assets/index.html',import.meta.url),'utf8');
 const js=html.split('<script>')[1].split('</script>')[0];
-let data=null, queue=['https://shop.example.com/item'], jobs=[], deferred=[], nodes=new Map();
+let data=null, updateChecks=0, queue=['https://shop.example.com/item'], jobs=[], deferred=[], nodes=new Map();
 const mock=()=>({value:'',textContent:'',innerHTML:'',open:false,children:[],classList:{toggle(){},add(){},remove(){}},showModal(){this.open=true},close(){this.open=false;this.events?.close?.()},addEventListener(event,fn){(this.events??={})[event]=fn},append(...xs){this.children.push(...xs)},focus(){},setCustomValidity(){},reportValidity(){}});
 const node=id=>{if(!nodes.has(id))nodes.set(id,mock());return nodes.get(id)};
-const native={status:()=>JSON.stringify({exists:!!data,mode:'local',hasBackup:false}),hasSharedLink:()=>queue.length>0,takeSharedLink:()=>queue.shift()||'',unlock:(p,initial)=>{data??=JSON.parse(initial);return JSON.stringify({ok:true,data})},save:s=>{data=JSON.parse(s);return '{"ok":true}'},importProduct:url=>JSON.stringify({ok:true,item:{url,name:'Milk',shop:'Coles',price:3.5,currency:'AUD',qty:1},warning:''}),refreshPrice:(token,url)=>jobs.push({token,url})};
+const native={checkForUpdates:()=>updateChecks++,status:()=>JSON.stringify({exists:!!data,mode:'local',hasBackup:false}),hasSharedLink:()=>queue.length>0,takeSharedLink:()=>queue.shift()||'',unlock:(p,initial)=>{data??=JSON.parse(initial);return JSON.stringify({ok:true,data})},save:s=>{data=JSON.parse(s);return '{"ok":true}'},importProduct:url=>JSON.stringify({ok:true,item:{url,name:'Milk',shop:'Coles',price:3.5,currency:'AUD',qty:1},warning:''}),refreshPrice:(token,url)=>jobs.push({token,url})};
 const ctx=vm.createContext({window:{CartlistAndroid:native},document:{getElementById:node,querySelectorAll:()=>[],addEventListener(){},createElement:mock},crypto:globalThis.crypto,URL,Intl,console,confirm:()=>true,setTimeout:fn=>{deferred.push(fn);return deferred.length},clearTimeout(){},setInterval(){}});
 const run=s=>vm.runInContext(s,ctx);
 run(js);assert.equal(node('lockError').textContent,'Unlock Cartlist to add the shared product link.');assert.equal(queue.length,1);
@@ -42,4 +42,11 @@ run('openEditor(items[0])');assert.equal(node('retailPrice').value,399);node('re
 assert.equal(data.lists[0].items[0].retailPrice,400);
 refresh({ok:true,refreshSafe:true,retailPriceSafe:true,item:{price:399,retailPrice:null,currency:'AUD'}},399,/1 updated/);
 assert.equal(data.lists[0].items[0].retailPrice,null);assert.equal(node('retailTotal').textContent,'');
+// Legacy account-bound lists are kept locally and can use Drive without Firebase metadata.
+run("applyData({lists:[{id:'old-share',name:'Old shared list',cloud:true,cloudRole:'owner',items:[{id:'one',name:'Item',shop:'Store',price:1,qty:1,currency:'AUD'}]}],activeId:'old-share',firebase:{uid:'old',shadow:{}}})");
+assert.equal(run("items.length"),1);assert.equal(run("activeList().cloud"),undefined);
+run("saveLists()");
+assert.equal(data.lists[0].name,'Old shared list');assert.equal(data.lists[0].items.length,1);
+assert.equal(data.firebase,undefined);assert.equal(data.lists[0].cloud,undefined);
+node('checkUpdates').onclick();assert.equal(updateChecks,1);
 console.log('Share, unlock, import, save, price updates, uncertain prices, currency mismatch, failure and cancellation passed');

@@ -61,11 +61,7 @@ CSV export is intentionally plaintext and separate from the encrypted database. 
 
 ## Verification status
 
-- Java source syntax checked for all six Java files.
-- Actual JVM cryptography round-trip, wrong-password rejection and tampering checks passed.
-- Sync-decision logic passed tests for equal, changed, conflict and read-only states.
-- JavaScript syntax and a mock Android bridge test for first setup, saving, named list isolation, switching and locking passed.
-- Android Gradle build, Android WebView runtime, file picker, retailer imports and actual Drive read/write have **not** been verified on Android in this environment (Android SDK/Gradle unavailable). The included GitHub Actions workflow runs JVM unit tests and builds a release APK, then checks signing.
+GitHub Actions builds and runs automated JVM and WebView-bridge tests before signing and publishing releases. Actual Android file-picker, Drive-provider and retailer behavior still requires device testing.
 
 ## Share from another app and update prices (v1.1.0)
 
@@ -73,7 +69,10 @@ On a product page in your Android browser, tap Share and choose **Cartlist**. Un
 
 Tap **Update prices** in the selected shopping list to check its linked products. Cartlist changes only prices with a reliable exact offer and matching currency, preserves existing prices for unsuccessful/ambiguous results, shows progress and a per-product summary, and supports cancellation. Real shop prices still depend on the retailer exposing usable metadata.
 
-## Firebase shared lists (v1.2.0)
+## Built-in app updates (v1.6.0)
 
-Firebase is optional and requires your own project configuration. See [Firebase setup](docs/firebase-setup.md) and [Firestore security rules](firestore.rules). Each participant uses their own account with a one-use invitation code. Private lists remain local; the encrypted file stores offline changes and the last common shared-list snapshot. Firebase cloud data is access-controlled, not end-to-end encrypted. Firebase and Drive whole-file sync are mutually exclusive.
+Cartlist is distributed directly from the public [GitHub Releases](https://github.com/rickevans86/Cartlist-Android/releases) page. The app checks the latest stable release at most once per 24 hours when opened; tap **Updates** to check manually. No account or token is required. Select Download and install to fetch the APK. The app validates the release asset name and size, SHA-256 checksum (and GitHub's digest when provided), package name, version code/name and matching installed signing certificate, then opens Android's installer. On Android 8+, the first update may require allowing Cartlist to install unknown apps; you can revoke this permission afterward. Android asks for final confirmation; the app cannot silently install updates. Updates with a different signer or older version are rejected. Users already on the permanently signed v1.4.0/v1.5.0 can install v1.6.0 directly from GitHub first, then use the updater for future versions. The updater does not send lists or database credentials to GitHub.
 
+## Google Drive only (v1.6.0)
+
+The Firebase account, invitations, dependency and active cloud-sync code have been removed. Locally cached shopping lists previously shared via Firebase are preserved as ordinary local lists; the obsolete account/snapshot metadata is omitted when saving. Firebase project data is not fetched or deleted. If you used Firebase, export a backup and sync any remote-only lists in the previous app before upgrading. Connect a writable encrypted Drive database through Storage for shared-file sync, or use local-only mode. Older versions may still use Firebase if configured; update all participating devices.
