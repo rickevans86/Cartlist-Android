@@ -76,3 +76,11 @@ CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50559385400
 Owner confirmed the two release signing secrets and public certificate variable were entered manually. ChatGPT requested a fresh main build to validate the configured permanent signing identity. No signing credentials committed; validation and release publication pending.
 
 CI run 50560270436 passed UI, Firebase emulator, JVM/build and disposable signing. Production signing failed before signing because CARTLIST_SIGNING_CERT_SHA256 was absent from repository Actions variables; owner must add the public certificate fingerprint as a repository variable (not a secret or environment variable) and retry. No production APK published. Existing preview remains available.
+
+
+## v1.4.0 — permanent signed production release published
+
+Owner added missing repository certificate variable. ChatGPT retried run 50560270436 (attempt 2, job 156011065089); UI, Firebase emulator, JVM tests, release build and disposable signing tests passed. Production signing and certificate verification passed, matching the owner's configured public SHA-256 fingerprint; v1.4.0 release and checksum assets verified uploaded, not a prerelease. No credentials committed. Old debug-signed installs may require a one-time migration after exporting encrypted data and confirming its password. Real-device update across two permanently signed releases and live BCF extraction, Drive/provider validation still pending. Firebase users must deploy updated rules before syncing club price.
+
+Release: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.4.0
+CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50560270436

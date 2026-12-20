@@ -10,7 +10,7 @@
 | GitHub CI and APK release workflow | Passed; v1.0.0 APK and checksum published | ChatGPT |
 | Android device and real Drive end-to-end testing | Pending | Unassigned |
 | Android Share target and linked-price refresh | Passed CI; v1.1.0 published; real-device testing pending | ChatGPT |
-| Stable release signing and upgrade validation | Workflow and local setup script implemented; owner must provision signing secrets; real upgrade pending | ChatGPT |
+| Stable release signing and upgrade validation | Permanent signing configured and verified in v1.4.0; real upgrade pending | ChatGPT |
 
 Next: install the published v1.2.0 debug APK, test offline creation,
 export, two-device sync, conflicts and Drive file picker write permission. Do not
@@ -45,9 +45,9 @@ v1.3.2: permanent signing required, no debug fallback. Owner must run scripts/se
 CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50554827273 — tests, release build and disposable signing passed; production signing failed and publication skipped pending repository signing secrets.
 
 
-| Optional BCF Club Price, club-price totals and refresh | CI UI, Firebase rules, JVM tests and release build passed; permanent signing failed; APK not published | ChatGPT |
+| Optional BCF Club Price, club-price totals and refresh | CI tests and permanent signing passed; v1.4.0 published | ChatGPT |
 
-v1.4.0: production APK signing still requires owner secrets. Google Drive databases remain compatible; Firebase users must deploy updated Firestore rules before syncing items with club prices. Live retailer extraction/device testing pending.
+v1.4.0: production APK signing configured and verified. Google Drive databases remain compatible; Firebase users must deploy updated Firestore rules before syncing items with club prices. Live retailer extraction/device testing pending.
 
 CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50556973084 — release build and disposable-key tests passed; permanent signing failed; publication skipped.
 
@@ -59,3 +59,13 @@ Preview: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.4.0-pre
 Owner confirmed the two release signing secrets and public certificate variable were entered manually. ChatGPT requested a fresh main build to validate the configured permanent signing identity. No signing credentials committed; validation and release publication pending.
 
 CI run 50560270436 passed UI, Firebase emulator, JVM/build and disposable signing. Production signing failed before signing because CARTLIST_SIGNING_CERT_SHA256 was absent from repository Actions variables; owner must add the public certificate fingerprint as a repository variable (not a secret or environment variable) and retry. No production APK published. Existing preview remains available.
+
+| Permanent v1.4.0 APK | Published and signature verified; real-device upgrade pending | ChatGPT |
+
+
+## v1.4.0 — permanent signed production release published
+
+Owner added missing repository certificate variable. ChatGPT retried run 50560270436 (attempt 2, job 156011065089); UI, Firebase emulator, JVM tests, release build and disposable signing tests passed. Production signing and certificate verification passed, matching the owner's configured public SHA-256 fingerprint; v1.4.0 release and checksum assets verified uploaded, not a prerelease. No credentials committed. Old debug-signed installs may require a one-time migration after exporting encrypted data and confirming its password. Real-device update across two permanently signed releases and live BCF extraction, Drive/provider validation still pending. Firebase users must deploy updated rules before syncing club price.
+
+Release: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.4.0
+CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50560270436
