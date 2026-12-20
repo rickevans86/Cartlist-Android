@@ -45,6 +45,7 @@ final class Database {
                 if(!itemIds.add(item.getString("id"))||item.getString("name").trim().isEmpty()||item.getString("shop").trim().isEmpty())throw new IOException("Invalid product.");
                 int quantity=item.getInt("qty");if(quantity<1||quantity>999)throw new IOException("Invalid quantity.");
                 if(!item.isNull("price")&&(!Double.isFinite(item.getDouble("price"))||item.getDouble("price")<0))throw new IOException("Invalid price.");
+                if(!item.isNull("clubPrice")&&(!(item.opt("clubPrice") instanceof Number)||!Double.isFinite(item.getDouble("clubPrice"))||item.getDouble("clubPrice")<0||item.getDouble("clubPrice")>1000000000))throw new IOException("Invalid club price.");
             }
         }
         if(!activeFound)throw new IOException("Missing active list.");

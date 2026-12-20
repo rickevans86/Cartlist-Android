@@ -24,6 +24,7 @@ try{
  await assertFails(getDoc(invite(editor,T)));
  b=writeBatch(editor);b.set(member(editor,'editor'),{role:'editor',email:'editor@example.com',invite:T});b.set(index(editor,'editor'),{role:'editor'});b.delete(invite(editor,T));await assertSucceeds(b.commit());
  await assertSucceeds(getDoc(item(editor)));await assertSucceeds(updateDoc(item(editor),{qty:2}));await assertFails(updateDoc(item(editor),{qty:0}));
+ await assertSucceeds(updateDoc(item(editor),{clubPrice:3.5}));await assertFails(updateDoc(item(editor),{clubPrice:-1}));await assertFails(updateDoc(item(editor),{clubPrice:'3.50'}));await assertFails(updateDoc(item(outsider),{clubPrice:1}));await assertSucceeds(updateDoc(item(editor),{clubPrice:null}));
  await assertFails(updateDoc(list(editor),{owner:'editor'}));await assertFails(setDoc(invite(editor,'b'.repeat(64)),{expiresAt:Timestamp.fromMillis(now+86400000)}));
  b=writeBatch(outsider);b.set(member(outsider,'outsider'),{role:'editor',email:'outsider@example.com',invite:T});b.set(index(outsider,'outsider'),{role:'editor'});b.delete(invite(outsider,T));await assertFails(b.commit());
  await assertSucceeds(getDocs(collection(owner,'lists/'+L+'/members')));

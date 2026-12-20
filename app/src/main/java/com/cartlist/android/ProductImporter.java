@@ -67,6 +67,59 @@ final class ProductImporter {
         }
         return found;
     }
+    private static boolean bcf(URL url){return "www.bcf.com.au".equalsIgnoreCase(url.getHost())||"bcf.com.au".equalsIgnoreCase(url.getHost());}
+    private static String plain(String html){
+        return html.replaceAll("(?is)<!--.*?-->|<(script|style)\\b[^>]*>.*?</\\1\\s*>"," ")
+            .replaceAll("(?s)<[^>]+>"," ").replaceAll("(?i)&nbsp;|&#160;|&#xA0;"," ")
+            .replaceAll("(?i)&#36;|&#x24;|&dollar;","\\$").replaceAll("[\\s\\u00a0]+"," ").trim();
+    }
+    // Restrict HTML fallback to the named product header, before the add-to-cart/PLU controls.
+    // Avoid prices from unrelated recommendations, financing, promos or the footer.
+    static String bcfPriceArea(String page,String name){
+        Matcher heading=Pattern.compile("(?is)<h1\\b[^>]*>(.*?)</h1\\s*>").matcher(page);
+        while(heading.find()){
+            if(!plain(heading.group(1)).equalsIgnoreCase(name))continue;
+            String rest=page.substring(heading.end(),Math.min(page.length(),heading.end()+100000));
+            Matcher end=Pattern.compile("(?is)<(?:button|input)\\b[^>]*\\bid\\s*=\\s*[\"']add-to-cart[\"'][^>]*>|\\bPLU\\s*:").matcher(rest);
+            if(end.find())return plain(rest.substring(0,end.start()));
+        }
+        return null;
+    }
+    private static final String MONEY_AMOUNT="([0-9]+(?:,[0-9]{3})*(?:\\.[0-9]{2})?)";
+    static Double amount(String raw){
+        try{double v=Double.parseDouble(raw.replace(",",""));return Double.isFinite(v)&&v>=0&&v<=1000000000?v:null;}catch(Exception e){return null;}
+    }
+    static JSONObject bcfClub(Object specs,String area,String currency,Double regular)throws Exception{
+        Set<Double> candidates=new HashSet<>();boolean memberSeen=false,invalid=false;
+        if(specs instanceof JSONObject)specs=new JSONArray().put(specs);
+        if(specs instanceof JSONArray){
+            JSONArray a=(JSONArray)specs;
+            for(int i=0;i<a.length();i++){
+                JSONObject spec=a.optJSONObject(i);if(spec==null)continue;
+                String type=spec.optString("priceType","").replaceFirst("^https?://schema\\.org/","");
+                if(!spec.has("validForMemberTier")&&!"MemberPrice".equalsIgnoreCase(type)&&!"ClubPrice".equalsIgnoreCase(type))continue;
+                memberSeen=true;
+                if("StrikethroughPrice".equalsIgnoreCase(type)||"ListPrice".equalsIgnoreCase(type))continue;
+                if(spec.has("eligibleQuantity")||spec.has("referenceQuantity")||spec.has("unitCode")||spec.has("unitText")){invalid=true;continue;}
+                Double v=amount(spec.optString("price"));
+                if(v==null||!currency.equalsIgnoreCase(spec.optString("priceCurrency",""))){invalid=true;continue;}
+                candidates.add(v);
+            }
+        }
+        boolean clubLabel=area!=null&&Pattern.compile("(?i)\\bClub\\s+Price\\b").matcher(area).find();
+        if(clubLabel){
+            // Label directly preceding the price, as BCF presents it.
+            Matcher before=Pattern.compile("(?i)\\bClub\\s+Price\\s*:?\\s*(?:AUD\\s*)?\\$\\s*"+MONEY_AMOUNT+"(?![\\d.,])").matcher(area);
+            while(before.find()){Double v=amount(before.group(1));if(v!=null)candidates.add(v);}
+        }
+        if(!invalid&&candidates.size()==1&&regular!=null&&"AUD".equalsIgnoreCase(currency)){
+            double v=candidates.iterator().next();
+            if(v<regular)return new JSONObject().put("safe",true).put("price",v);
+        }
+        // A complete scoped product header with no membership indication can clear an expired
+        // offer. If markup is incomplete or ambiguous, preserve the existing saved club value.
+        return new JSONObject().put("safe",area!=null&&!clubLabel&&!memberSeen&&candidates.isEmpty()&&regular!=null&&"AUD".equalsIgnoreCase(currency)&&area.contains(String.format(Locale.ROOT,"$%.2f",regular))).put("price",JSONObject.NULL);
+    }
     static JSONObject parse(String page,URL url) throws Exception{
         Map<String,String> meta=new HashMap<>();
         Matcher tags=Pattern.compile("<meta\\b[^>]*>",Pattern.CASE_INSENSITIVE).matcher(page);
@@ -84,7 +137,7 @@ final class ProductImporter {
         Matcher title=Pattern.compile("<title[^>]*>([\\s\\S]*?)</title>",Pattern.CASE_INSENSITIVE).matcher(page);
         String name=decoded(first(p.optString("name"),meta.get("og:title"),meta.get("twitter:title"),title.find()?title.group(1):""));
         String shop=decoded(first(seller==null?"":seller.optString("name"),meta.get("og:site_name"),url.getHost().replaceFirst("^www\\.","")));
-        if("www.bcf.com.au".equalsIgnoreCase(url.getHost())||"bcf.com.au".equalsIgnoreCase(url.getHost()))shop="BCF";
+        if(bcf(url))shop="BCF";
         String direct=first(o.optString("price")),specified=spec==null?"":first(spec.optString("price"));
         boolean usingSpec=direct.isEmpty()&&!specified.isEmpty();
         String raw=first(direct,specified,o.optString("lowPrice"),meta.get("product:price:amount"),meta.get("og:price:amount"),meta.get("price"));
@@ -97,6 +150,7 @@ final class ProductImporter {
         img=first(img,meta.get("og:image"));try{img=img.isEmpty()?"":new URL(url,img).toString();if(!img.startsWith("https://"))img="";}catch(Exception e){img="";}
         String warning=(price==JSONObject.NULL?"Price could not be detected. ":"")+(currency.isEmpty()&&price!=JSONObject.NULL?"Confirm the currency. ":"")+(o.has("lowPrice")&&!o.has("price")?"Lowest listed price detected; check the variant. ":"")+"Review all imported details.";
         boolean refreshSafe=price!=JSONObject.NULL&&!currencyConflict&&!currency.isEmpty()&&!(o.has("lowPrice")&&!o.has("price"))&&(!(offers instanceof JSONArray)||((JSONArray)offers).length()==1)&&(!p.optString("name").isEmpty()||meta.containsKey("product:price:amount")||meta.containsKey("og:price:amount"));
-        return new JSONObject().put("refreshSafe",refreshSafe).put("item",new JSONObject().put("name",name).put("shop",shop).put("price",price).put("currency",currency.isEmpty()?"AUD":currency.toUpperCase(Locale.ROOT)).put("qty",1).put("url",url.toString()).put("image",img)).put("warning",warning);
+        JSONObject club=bcf(url)&&refreshSafe?bcfClub(o.opt("priceSpecification"),bcfPriceArea(page,name),currency,price instanceof Number?((Number)price).doubleValue():null):new JSONObject().put("safe",false).put("price",JSONObject.NULL);
+        return new JSONObject().put("refreshSafe",refreshSafe).put("clubPriceSafe",club.getBoolean("safe")).put("item",new JSONObject().put("clubPrice",club.opt("price")).put("name",name).put("shop",shop).put("price",price).put("currency",currency.isEmpty()?"AUD":currency.toUpperCase(Locale.ROOT)).put("qty",1).put("url",url.toString()).put("image",img)).put("warning",warning);
     }
 }

@@ -36,4 +36,21 @@ public class ProductImporterTest {
         r=parse("Example","1","{\"priceSpecification\":{\"price\":\"24.99\",\"priceCurrency\":\"AUD\"}}");
         assertEquals(24.99,r.getJSONObject("item").getDouble("price"),0.001);assertTrue(r.getBoolean("refreshSafe"));
     }
+
+    @Test public void bcfClubPriceFromMembershipSpec()throws Exception{
+        JSONObject r=parse("Wanderer Caravan Starter Kit","630958","{\"priceSpecification\":[{\"price\":\"249.99\",\"priceCurrency\":\"AUD\"},{\"price\":\"159.99\",\"priceCurrency\":\"AUD\",\"validForMemberTier\":{\"@type\":\"MemberProgramTier\"}}]}");
+        JSONObject i=r.getJSONObject("item");assertEquals(249.99,i.getDouble("price"),0.001);assertEquals(159.99,i.getDouble("clubPrice"),0.001);assertTrue(r.getBoolean("clubPriceSafe"));
+    }
+    @Test public void bcfClubPriceFromProductHeader()throws Exception{
+        String page="<script type='application/ld+json'>{\"@type\":\"Product\",\"name\":\"Wanderer Caravan Starter Kit\",\"offers\":{\"price\":\"249.99\",\"priceCurrency\":\"AUD\"}}</script>"
+          +"<h1 class='product-name'>Wanderer Caravan Starter Kit</h1><span>$249.99</span><div>Club Price <strong>$159.99</strong></div><span>4 x $62.50</span><button id='add-to-cart'>Add to cart</button><div>Club Price $1.99</div>";
+        JSONObject r=ProductImporter.parse(page,new URL("https://www.bcf.com.au/p/wanderer-caravan-starter-kit/630958.html"));
+        assertEquals(159.99,r.getJSONObject("item").getDouble("clubPrice"),0.001);assertTrue(r.getBoolean("clubPriceSafe"));
+        JSONObject noOffer=ProductImporter.parse(page.replace("<div>Club Price <strong>$159.99</strong></div>",""),new URL("https://www.bcf.com.au/p/wanderer-caravan-starter-kit/630958.html"));
+        assertTrue(noOffer.getJSONObject("item").isNull("clubPrice"));assertTrue(noOffer.getBoolean("clubPriceSafe"));
+        JSONObject ambiguous=ProductImporter.parse(page.replace("<span>4 x $62.50</span>","<div>Club Price $149.99</div>"),new URL("https://www.bcf.com.au/p/wanderer-caravan-starter-kit/630958.html"));
+        assertTrue(ambiguous.getJSONObject("item").isNull("clubPrice"));assertFalse(ambiguous.getBoolean("clubPriceSafe"));
+        JSONObject incomplete=ProductImporter.parse(page.replace("<button id='add-to-cart'>Add to cart</button>",""),new URL("https://www.bcf.com.au/p/wanderer-caravan-starter-kit/630958.html"));
+        assertFalse(incomplete.getBoolean("clubPriceSafe"));
+    }
 }

@@ -82,10 +82,11 @@ final class FirebaseSync {
     private static Map<String,Object> item(JSONObject j)throws Exception{
         Map<String,Object> m=new HashMap<>();
         for(String k:FIELDS){Object v=j.opt(k);m.put(k,v==null||v==JSONObject.NULL?null:v);}
+        if(j.has("clubPrice"))m.put("clubPrice",j.isNull("clubPrice")?null:j.opt("clubPrice"));
         m.put("id",id(j.getString("id")));
         return m;
     }
-    private static Map<String,Object> item(DocumentSnapshot s){if(!s.exists())return null;Map<String,Object> m=new HashMap<>();for(String k:FIELDS)m.put(k,s.get(k));return m;}
+    private static Map<String,Object> item(DocumentSnapshot s){if(!s.exists())return null;Map<String,Object> m=new HashMap<>();for(String k:FIELDS)m.put(k,s.get(k));if(s.contains("clubPrice"))m.put("clubPrice",s.get("clubPrice"));return m;}
     private static Map<String,Map<String,Object>> items(JSONObject l)throws Exception{
         Map<String,Map<String,Object>> map=new HashMap<>();if(l==null)return map;
         JSONArray arr=l.optJSONArray("items");if(arr==null)return map;
@@ -169,6 +170,7 @@ final class FirebaseSync {
                 JSONObject product=new JSONObject(item(d));
                 // JSONObject(Map) may omit nulls on Android; ensure unknown price stays null.
                 if(d.get("price")==null)product.put("price",JSONObject.NULL);
+                if(d.contains("clubPrice")&&d.get("clubPrice")==null)product.put("clubPrice",JSONObject.NULL);
                 products.put(product);
             }
             remote.put(new JSONObject().put("id",listId).put("name",meta.getString("name")).put("items",products).put("cloud",true).put("cloudRole",idx.getString("role")));

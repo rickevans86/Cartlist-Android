@@ -18,4 +18,15 @@ refresh({ok:true,refreshSafe:false,item:{price:1,currency:'AUD'}},4.25,/1 skippe
 refresh({ok:true,refreshSafe:true,item:{price:1,currency:'USD'}},4.25,/1 skipped/);
 refresh({ok:false,message:'Shop could not be read'},4.25,/1 skipped/);
 node('updatePrices').onclick();let job=jobs.at(-1);node('cancelPrices').onclick();ctx.window.nativePriceResult(job.token,JSON.stringify({ok:true,refreshSafe:true,item:{price:1,currency:'AUD'}}));assert.equal(data.lists[0].items[0].price,4.25);assert.match(node('priceStatus').textContent,/Cancelled/);node('cancelPrices').onclick();
+// Refreshing club price alone must update even if the ordinary price is unchanged.
+refresh({ok:true,refreshSafe:true,clubPriceSafe:true,item:{price:4.25,clubPrice:2.50,currency:'AUD'}},4.25,/1 updated/);
+assert.equal(data.lists[0].items[0].clubPrice,2.50);
+assert.match(node('list').innerHTML,/Club Price \$2\.50/);
+assert.match(node('clubTotal').textContent,/\$2\.50/);
+refresh({ok:true,refreshSafe:true,clubPriceSafe:false,item:{price:4.25,clubPrice:null,currency:'AUD'}},4.25,/1 unchanged/);
+assert.equal(data.lists[0].items[0].clubPrice,2.50);
+run('openEditor(items[0])');assert.equal(node('clubPrice').value,2.50);node('clubPrice').value='2.20';node('itemForm').onsubmit({preventDefault(){}});
+assert.equal(data.lists[0].items[0].clubPrice,2.20);
+refresh({ok:true,refreshSafe:true,clubPriceSafe:true,item:{price:4.25,clubPrice:null,currency:'AUD'}},4.25,/1 updated/);
+assert.equal(data.lists[0].items[0].clubPrice,null);assert.equal(node('clubTotal').textContent,'');
 console.log('Share, unlock, import, save, price updates, uncertain prices, currency mismatch, failure and cancellation passed');
