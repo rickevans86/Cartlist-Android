@@ -45,6 +45,8 @@ v1.3.2: permanent signing required, no debug fallback. Owner must run scripts/se
 CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50554827273 — tests, release build and disposable signing passed; production signing failed and publication skipped pending repository signing secrets.
 
 
-| Optional BCF Club Price, club-price totals and refresh | Implemented; mock UI passed; CI pending | ChatGPT |
+| Optional BCF Club Price, club-price totals and refresh | CI UI, Firebase rules, JVM tests and release build passed; permanent signing failed; APK not published | ChatGPT |
 
 v1.4.0: production APK signing still requires owner secrets. Google Drive databases remain compatible; Firebase users must deploy updated Firestore rules before syncing items with club prices. Live retailer extraction/device testing pending.
+
+CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50556973084 — release build and disposable-key tests passed; permanent signing failed; publication skipped.
