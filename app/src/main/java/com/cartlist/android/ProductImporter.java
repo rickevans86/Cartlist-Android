@@ -168,6 +168,73 @@ final class ProductImporter {
         // offer. If markup is incomplete or ambiguous, preserve the existing saved club value.
         return new JSONObject().put("safe",area!=null&&!clubLabel&&!memberSeen&&candidates.isEmpty()&&regular!=null&&"AUD".equalsIgnoreCase(currency)&&area.contains(String.format(Locale.ROOT,"$%.2f",regular))).put("price",JSONObject.NULL);
     }
+    // Anaconda's server-rendered product offer uses HTML microdata, not Product JSON-LD.
+    // Parse only its named product offer and keep nested membership specs separate from
+    // the public Offer.price. Never choose an arbitrary price from the whole document.
+    private static Map<String,String> attributes(String tag){
+        Map<String,String> values=new HashMap<>();
+        Matcher m=Pattern.compile("([\\w:-]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))").matcher(tag);
+        while(m.find())values.put(m.group(1).toLowerCase(Locale.ROOT),first(m.group(2),m.group(3),m.group(4)));
+        return values;
+    }
+    private static JSONObject microMeta(String fragment)throws Exception{
+        JSONObject out=new JSONObject();
+        Matcher tags=Pattern.compile("(?is)<meta\\b[^>]*>").matcher(fragment);
+        while(tags.find()){
+            Map<String,String> a=attributes(tags.group());
+            String key=a.get("itemprop"),value=a.get("content");
+            if(key==null||value==null)continue;
+            if(out.has(key)&&!out.optString(key).equals(value))return null;
+            out.put(key,value);
+        }
+        return out;
+    }
+    static JSONObject anacondaProduct(String page)throws Exception{
+        page=page.replaceAll("(?is)<!--.*?-->|<(script|style)\\b[^>]*>.*?</\\1\\s*>"," ");
+        // Match openings independently: nested ordinary spans must not hide the offer.
+        Matcher openings=Pattern.compile("(?is)<span\\b[^>]*>").matcher(page);
+        JSONObject found=null;
+        while(openings.find()){
+            Map<String,String> a=attributes(openings.group());
+            if(!"offers".equals(a.get("itemprop"))||!"product/productPriceMarkup".equals(a.get("data-component"))
+                    ||!first(a.get("itemtype")).matches("https?://schema\\.org/Offer"))continue;
+            if(found!=null)return null;
+            Matcher end=Pattern.compile("(?is)</span\\s*>").matcher(page);
+            if(!end.find(openings.end())||end.start()-openings.end()>30000)return null;
+            String body=page.substring(openings.end(),end.start());
+            Matcher specs=Pattern.compile("(?is)<div\\b([^>]*)>(.*?)</div\\s*>").matcher(body);
+            StringBuffer regular=new StringBuffer();JSONArray prices=new JSONArray();
+            while(specs.find()){
+                Map<String,String> sa=attributes(specs.group(1));
+                if(!"priceSpecification".equals(sa.get("itemprop")))continue;
+                JSONObject s=microMeta(specs.group(2));if(s==null)return null;
+                String type=first(sa.get("itemtype"));
+                if(!type.matches("https?://schema\\.org/(?:UnitPriceSpecification|PriceSpecification)"))return null;
+                s.put("@type",type);
+                if(s.optString("priceType").replaceAll("\\s+","").equalsIgnoreCase("MemberPrice"))s.put("priceType","MemberPrice");
+                prices.put(s);specs.appendReplacement(regular,"");
+            }
+            specs.appendTail(regular);
+            JSONObject offer=microMeta(regular.toString());if(offer==null)return null;
+            String name=offer.optString("itemOffered");Double current=amount(offer.optString("price"));
+            if(name.isEmpty()||current==null||!"AUD".equalsIgnoreCase(offer.optString("priceCurrency")))return null;
+            // Anaconda explicitly repeats the full public price as StrikethroughPrice
+            // when only members receive a discount. An equal value isn't a prior sale.
+            JSONArray normalized=new JSONArray();
+            for(int i=0;i<prices.length();i++){
+                JSONObject s=prices.getJSONObject(i);
+                String t=s.optString("priceType").replaceFirst("^https?://schema\\.org/","");
+                Double v=amount(s.optString("price"));
+                if(("StrikethroughPrice".equalsIgnoreCase(t)||"ListPrice".equalsIgnoreCase(t))
+                        &&v!=null&&Double.compare(v,current)==0&&"AUD".equalsIgnoreCase(s.optString("priceCurrency"))
+                        &&!s.has("validForMemberTier"))continue;
+                normalized.put(s);
+            }
+            offer.put("priceSpecification",normalized);
+            found=new JSONObject().put("name",name).put("offers",offer);
+        }
+        return found;
+    }
     static JSONObject parse(String page,URL url) throws Exception{
         Map<String,String> meta=new HashMap<>();
         Matcher tags=Pattern.compile("<meta\\b[^>]*>",Pattern.CASE_INSENSITIVE).matcher(page);
@@ -179,6 +246,8 @@ final class ProductImporter {
         }
         JSONObject p=null;Matcher scripts=Pattern.compile("<script\\b[^>]*type\\s*=\\s*[\"']?application/ld\\+json[^>]*>([\\s\\S]*?)</script>",Pattern.CASE_INSENSITIVE).matcher(page);
         while(scripts.find()){try{p=product(new JSONTokener(scripts.group(1)).nextValue(),0);if(p!=null)break;}catch(Exception ignored){}}
+        JSONObject anaconda="Anaconda".equals(auRetailer(url))?anacondaProduct(page):null;
+        if(anaconda!=null){if(p!=null&&p.has("image"))anaconda.put("image",p.opt("image"));p=anaconda;}
         if(p==null)p=new JSONObject();
         Object offers=p.opt("offers");JSONObject o=offers instanceof JSONObject?(JSONObject)offers:offers instanceof JSONArray?((JSONArray)offers).optJSONObject(0):null;if(o==null)o=new JSONObject();
         JSONObject seller=o.optJSONObject("seller"),spec=currentSpecification(o.opt("priceSpecification"));

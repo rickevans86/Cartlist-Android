@@ -113,3 +113,8 @@ ChatGPT addressed the reported Samsung screenshot showing the Cartlist toolbar u
 CI 50608489513 (job 156159222641) passed UI/Drive regression tests, JVM tests, Android APK compilation, disposable signing and permanent signing. Latest stable v1.6.1 release verified with APK and SHA-256 assets uploaded. Device verification of safe-area layout and actual in-app upgrade remains pending.
 Release: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.6.1
 CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/50608489513
+
+
+## v1.6.2 — Anaconda full and Club price import
+
+ChatGPT inspected the supplied Dune 4WD Kids Directors Camping Chair product page (BP90040808-multicoloured), confirming full AUD 89.99 and Club AUD 49.99. The live DOM has no Product JSON-LD; its named HTML microdata Offer has a direct price plus nested priceSpecification elements, including validForMemberTier. Added a narrowly scoped Anaconda microdata adapter for that observed structure, separating public price from membership price and ignoring an equal strikethrough price. It feeds the existing importer and linked-price refresh, preserving membership-only semantics. Conflicting offer blocks, duplicate metadata fields and nonmatching membership currencies are rejected as uncertain. Added reduced regression fixtures based on live markup including unrelated promotional prices and distinct retail comparisons. Version 1.6.2 (code 11), signing and storage unchanged. Actual Android HTTP response and on-device refresh still require testing; CI pending.

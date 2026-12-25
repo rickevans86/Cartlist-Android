@@ -87,4 +87,34 @@ public class ProductImporterTest {
         JSONObject ended=parse("Example","1","{\"priceSpecification\":[{\"price\":\"30.00\",\"priceCurrency\":\"AUD\"}]}");
         assertTrue(ended.getBoolean("retailPriceSafe"));assertTrue(ended.getJSONObject("item").isNull("retailPrice"));
     }
+
+    // Reduced fixture from the product's observed HTML microdata, with unrelated prices.
+    private static final String ANA_URL="https://www.anacondastores.com/en-au/p/dune-4wd-kids-directors-camping-chair-with-side-table/BP90040808-multicoloured";
+    private static final String ANA_OFFER="<span itemprop='offers' itemscope itemtype='http://schema.org/Offer' class='google-price' data-component='product/productPriceMarkup'>"
+      +"<meta itemprop='itemOffered' content=\"Dune 4WD Kid's Directors Camping Chair with Side Table Multicoloured\">"
+      +"<meta itemprop='priceCurrency' content='AUD'><meta itemprop='price' content='89.99'>"
+      +"<div itemprop='priceSpecification' itemscope itemtype='http://schema.org/UnitPriceSpecification'>"
+      +"<meta itemprop='price' content='89.99'><meta itemprop='priceCurrency' content='AUD'><meta itemprop='priceType' content='https://schema.org/StrikethroughPrice'></div>"
+      +"<div itemprop='priceSpecification' itemscope itemtype='http://schema.org/UnitPriceSpecification'>"
+      +"<meta itemprop='price' content='49.99'><meta itemprop='priceType' content='Member Price'><meta itemprop='priceCurrency' content='AUD'>"
+      +"<meta itemprop='validForMemberTier' content='https://www.anacondastores.com/welcome#Adventure_Club'></div></span>";
+    @Test public void anacondaChairMicrodataFullAndClubPrice()throws Exception{
+        String page="<meta itemprop='price' content='1.00'><span>Unrelated CLUB $1.00</span>"+ANA_OFFER+"<div>CLUB $12.99</div>";
+        JSONObject r=ProductImporter.parse(page,new URL(ANA_URL));JSONObject i=r.getJSONObject("item");
+        assertEquals("Anaconda",i.getString("shop"));assertTrue(i.getString("name").contains("Multicoloured"));
+        assertEquals(89.99,i.getDouble("price"),0.001);assertEquals(49.99,i.getDouble("clubPrice"),0.001);
+        assertTrue(i.isNull("retailPrice"));assertTrue(r.getBoolean("refreshSafe"));
+        assertTrue(r.getBoolean("clubPriceSafe"));assertTrue(r.getBoolean("retailPriceSafe"));
+    }
+    @Test public void anacondaDifferentRetailComparison()throws Exception{
+        JSONObject r=ProductImporter.parse(ANA_OFFER.replace("content='89.99'><meta itemprop='priceCurrency'","content='129.99'><meta itemprop='priceCurrency'"),new URL(ANA_URL));
+        assertEquals(89.99,r.getJSONObject("item").getDouble("price"),0.001);
+        assertEquals(129.99,r.getJSONObject("item").getDouble("retailPrice"),0.001);
+    }
+    @Test public void anacondaConflictingOffersAndClubCurrency()throws Exception{
+        JSONObject r=ProductImporter.parse(ANA_OFFER+ANA_OFFER.replace("89.99","99.99"),new URL(ANA_URL));
+        assertFalse(r.getBoolean("refreshSafe"));assertFalse(r.getBoolean("clubPriceSafe"));
+        r=ProductImporter.parse(ANA_OFFER.replace("content='Member Price'><meta itemprop='priceCurrency' content='AUD'","content='Member Price'><meta itemprop='priceCurrency' content='USD'"),new URL(ANA_URL));
+        assertFalse(r.getBoolean("clubPriceSafe"));assertTrue(r.getJSONObject("item").isNull("clubPrice"));
+    }
 }
