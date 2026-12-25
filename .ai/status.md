@@ -107,3 +107,8 @@ ChatGPT inspected the supplied Dune 4WD Kids Directors Camping Chair product pag
 CI 51759887168 (job 160012369308) passed UI/Drive regression tests, JVM importer tests, Android compilation, disposable signing and permanent signing; latest stable v1.6.2 APK and checksum verified uploaded. Live Android fetch and refresh remain pending.
 Release: https://github.com/rickevans86/Cartlist-Android/releases/tag/v1.6.2
 CI: https://github.com/rickevans86/Cartlist-Android/actions/runs/51759887168
+
+
+## v1.6.3 — Repco Boxing Day public sale and Auto Club labels
+
+ChatGPT inspected the supplied Repco Oricom RVSL01 Smart RV Leveller (A5757905) on 26 Dec 2026. Live page showed AUD 149.25 public sale, 199 full price. Product JSON-LD retained 199 while Open Graph price was 149.25; product price markup had price__dollars has-promo and savings spans. A Repco-specific adapter now requires the matching product heading/SKU, scoped price spans, consistent AUD metadata and agreement with the structured offer before overriding the old public price. Conflicting unverified prices are not imported/refreshed. Explicit Auto Club/Member labels can populate membership-only prices, with synthetic tests based on indexed older Repco text (not a live member-offer HTML capture). Fixtures cover the observed sale, unrelated prices, conflicting metadata/price blocks and incorrect SKU. Version 1.6.3 (code 12); signing, storage and updater unchanged. Live Android HTTP and refresh remain unverified; CI pending.

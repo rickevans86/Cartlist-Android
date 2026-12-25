@@ -117,4 +117,37 @@ public class ProductImporterTest {
         r=ProductImporter.parse(ANA_OFFER.replace("content='Member Price'><meta itemprop='priceCurrency' content='AUD'","content='Member Price'><meta itemprop='priceCurrency' content='USD'"),new URL(ANA_URL));
         assertFalse(r.getBoolean("clubPriceSafe"));assertTrue(r.getJSONObject("item").isNull("clubPrice"));
     }
+
+    private static final String REPCO_URL="https://www.repco.com.au/4wd-adventure-escape/caravan-touring/caravan-accessories/oricom-rvsl01-smart-rv-leveller-rvsl01/p/A5757905?rgfeed=true&utm_source=google";
+    private static String repcoPage(String publicPrice,String pricing)throws Exception{
+        return "<meta property='og:price:amount' content='"+publicPrice+"'><meta property='og:price:currency' content='AUD'>"
+            +"<script type='application/ld+json'>"+new JSONObject().put("@type","Product")
+            .put("name","Oricom RVSL01 Smart RV Leveller - RVSL01").put("sku","A5757905")
+            .put("offers",new JSONObject().put("price","199").put("priceCurrency","AUD"))+"</script>"
+            +"<div class='price'><span class='price__dollars has-promo'>$1</span><span class='savings'>$2</span></div>"
+            +"<h1 class='pdp-product-title'>Oricom RVSL01 Smart RV Leveller - RVSL01</h1><h5>SKU: A5757905</h5>"
+            +pricing+"<button>CHECK AVAILABILITY</button><h5>Features</h5>"
+            +"<div class='price'><span class='price__dollars has-promo'>$3</span><span class='savings'>$4</span></div>";
+    }
+    private static final String REPCO_SALE="<div class='price'>\n<span class='price__dollars  has-promo'>\n$149.25</span>\n<span class='savings'>$199</span>\n<span class='price__each'>each</span>\n</div>";
+    @Test public void repcoLivePublicPromotionOverridesStaleJsonLd()throws Exception{
+        JSONObject r=ProductImporter.parse(repcoPage("149.25",REPCO_SALE),new URL(REPCO_URL));
+        JSONObject i=r.getJSONObject("item");assertEquals("Repco",i.getString("shop"));
+        assertEquals(149.25,i.getDouble("price"),0.001);assertEquals(199,i.getDouble("retailPrice"),0.001);
+        assertTrue(i.isNull("clubPrice"));assertTrue(r.getBoolean("refreshSafe"));assertTrue(r.getBoolean("retailPriceSafe"));
+    }
+    @Test public void repcoRejectsUnconfirmedPriceAndWrongSku()throws Exception{
+        JSONObject r=ProductImporter.parse(repcoPage("139.25",REPCO_SALE),new URL(REPCO_URL));
+        assertFalse(r.getBoolean("refreshSafe"));assertTrue(r.getJSONObject("item").isNull("price"));
+        r=ProductImporter.parse(repcoPage("149.25",REPCO_SALE).replace("SKU: A5757905","SKU: A0000000"),new URL(REPCO_URL));
+        assertFalse(r.getBoolean("refreshSafe"));
+        r=ProductImporter.parse(repcoPage("149.25",REPCO_SALE+REPCO_SALE.replace("149.25","129.25")),new URL(REPCO_URL));
+        assertFalse(r.getBoolean("refreshSafe"));
+    }
+    @Test public void repcoLabelledAutoClubPriceRemainsMemberOnly()throws Exception{
+        String regular="<div class='price'><span class='price__dollars'>$199</span><span class='price__each'>each</span></div>";
+        JSONObject r=ProductImporter.parse(repcoPage("199",regular+"<div>$159.20 Auto Club Price</div>"),new URL(REPCO_URL));
+        JSONObject i=r.getJSONObject("item");assertEquals(199,i.getDouble("price"),0.001);assertEquals(159.20,i.getDouble("clubPrice"),0.001);
+        assertTrue(i.isNull("retailPrice"));assertTrue(r.getBoolean("clubPriceSafe"));
+    }
 }

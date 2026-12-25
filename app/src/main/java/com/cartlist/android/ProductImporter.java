@@ -235,6 +235,79 @@ final class ProductImporter {
         }
         return found;
     }
+    // Repco's JSON-LD can retain the full ticket price during a public promotion.
+    // Require the exact product header/SKU, explicit sale and savings spans, and
+    // matching AUD Open Graph price before correcting the structured Offer.
+    static JSONObject repcoPrices(String page,URL url,JSONObject product,JSONObject offer,Map<String,String> meta)throws Exception{
+        if(!"Repco".equals(auRetailer(url)))return null;
+        String sku=product.optString("sku"),name=product.optString("name");
+        if(!sku.matches("[A-Za-z0-9-]+")||name.isEmpty()||!url.getPath().endsWith("/p/"+sku))return null;
+        String html=page.replaceAll("(?is)<!--.*?-->|<(script|style)\\b[^>]*>.*?</\\1\\s*>"," ");
+        Matcher heading=Pattern.compile("(?is)<h1\\b([^>]*)>(.*?)</h1\\s*>").matcher(html);
+        while(heading.find()){
+            if(!first(attributes(heading.group(1)).get("class")).matches(".*\\bpdp-product-title\\b.*")||!plain(heading.group(2)).equalsIgnoreCase(name))continue;
+            String rest=html.substring(heading.end(),Math.min(html.length(),heading.end()+40000));
+            Matcher end=Pattern.compile("(?is)<h[2-6]\\b[^>]*>\\s*Features\\s*</h[2-6]\\s*>").matcher(rest);
+            if(!end.find())return null;
+            String area=rest.substring(0,end.start()),visible=plain(area);
+            if(!Pattern.compile("(?i)\\bSKU\\s*:\\s*"+Pattern.quote(sku)+"\\b").matcher(visible).find())return null;
+            Matcher groups=Pattern.compile("(?is)<div\\b([^>]*)>([^<]*(?:<span\\b[^>]*>[^<]*</span\\s*>\\s*)+)</div\\s*>").matcher(area);
+            Set<Double> current=new HashSet<>(),previous=new HashSet<>();
+            boolean bad=false;
+            while(groups.find()){
+                if(!Arrays.asList(first(attributes(groups.group(1)).get("class")).split("\\s+")).contains("price"))continue;
+                Matcher spans=Pattern.compile("(?is)<span\\b([^>]*)>(.*?)</span\\s*>").matcher(groups.group(2));
+                Double now=null,old=null;boolean promo=false;
+                while(spans.find()){
+                    List<String> cls=Arrays.asList(first(attributes(spans.group(1)).get("class")).split("\\s+"));
+                    boolean dollar=cls.contains("price__dollars"),saving=cls.contains("savings");
+                    if(!dollar&&!saving)continue;
+                    Matcher m=Pattern.compile("^\\$\\s*"+MONEY_AMOUNT+"$").matcher(plain(spans.group(2)));
+                    if(!m.matches()){bad=true;continue;}
+                    Double v=amount(m.group(1));if(v==null){bad=true;continue;}
+                    if(dollar){if(now!=null&&!now.equals(v))bad=true;now=v;promo=cls.contains("has-promo");}
+                    else {if(old!=null&&!old.equals(v))bad=true;old=v;}
+                }
+                if(now==null)continue;
+                if((old!=null&&(!promo||old<=now))||(promo&&old==null)){bad=true;continue;}
+                current.add(now);if(old!=null)previous.add(old);
+            }
+            Double og=amount(first(meta.get("og:price:amount"))),direct=amount(offer.optString("price"));
+            if(bad||current.size()!=1||previous.size()>1||og==null||direct==null
+                    ||!"AUD".equalsIgnoreCase(first(meta.get("og:price:currency")))
+                    ||!"AUD".equalsIgnoreCase(offer.optString("priceCurrency")))return null;
+            double now=current.iterator().next();
+            Double old=previous.isEmpty()?null:previous.iterator().next();
+            if(Double.compare(now,og)!=0||(Double.compare(now,direct)!=0&&(old==null||!old.equals(direct))))return null;
+            return new JSONObject().put("price",now).put("retailPrice",old==null?JSONObject.NULL:old).put("area",visible);
+        }
+        return null;
+    }
+    static JSONObject repcoClub(Object specs,String area,String currency,Double price)throws Exception{
+        // Repco labels its discounted member amount after the price ("Auto Club Price").
+        // Use the same strict member-price checks as other stores; no unlabeled guesses.
+        Matcher label=Pattern.compile("(?i)\\b(?:Auto\\s+Club\\s+Price|Member\\s+Price)\\b").matcher(area);
+        Set<Double> amounts=new HashSet<>();boolean seen=false,invalid=false;
+        while(label.find()){
+            seen=true;
+            Matcher before=Pattern.compile("\\$\\s*"+MONEY_AMOUNT+"\\s*$").matcher(area.substring(Math.max(0,label.start()-32),label.start()));
+            if(before.find()){Double v=amount(before.group(1));if(v!=null)amounts.add(v);else invalid=true;}
+            else{
+                Matcher after=Pattern.compile("^\\s*:?\\s*\\$\\s*"+MONEY_AMOUNT+"(?![\\d.,])").matcher(area.substring(label.end()));
+                if(after.find()){Double v=amount(after.group(1));if(v!=null)amounts.add(v);else invalid=true;}else invalid=true;
+            }
+        }
+        if(invalid||amounts.size()>1)return new JSONObject().put("safe",false).put("price",JSONObject.NULL);
+        if(seen&&amounts.size()==1){
+            JSONObject structured=bcfClub(specs,null,currency,price);
+            Double v=amounts.iterator().next();
+            if(structured.getBoolean("safe")&&!structured.isNull("price")&&Double.compare(v,structured.getDouble("price"))!=0)
+                return new JSONObject().put("safe",false).put("price",JSONObject.NULL);
+            if(price!=null&&v<price&&"AUD".equalsIgnoreCase(currency))return new JSONObject().put("safe",true).put("price",v);
+            return new JSONObject().put("safe",false).put("price",JSONObject.NULL);
+        }
+        return bcfClub(specs,area,currency,price);
+    }
     static JSONObject parse(String page,URL url) throws Exception{
         Map<String,String> meta=new HashMap<>();
         Matcher tags=Pattern.compile("<meta\\b[^>]*>",Pattern.CASE_INSENSITIVE).matcher(page);
@@ -250,6 +323,12 @@ final class ProductImporter {
         if(anaconda!=null){if(p!=null&&p.has("image"))anaconda.put("image",p.opt("image"));p=anaconda;}
         if(p==null)p=new JSONObject();
         Object offers=p.opt("offers");JSONObject o=offers instanceof JSONObject?(JSONObject)offers:offers instanceof JSONArray?((JSONArray)offers).optJSONObject(0):null;if(o==null)o=new JSONObject();
+        JSONObject repco=repcoPrices(page,url,p,o,meta);
+        // Do not refresh from conflicting metadata unless verified product markup resolves it.
+        Double repcoOg="Repco".equals(auRetailer(url))?amount(first(meta.get("og:price:amount"))):null;
+        Double repcoDirect=amount(o.optString("price"));
+        boolean repcoConflict=repco==null&&repcoOg!=null&&repcoDirect!=null&&!repcoOg.equals(repcoDirect);
+        if(repco!=null)o=new JSONObject(o.toString()).put("price",repco.getDouble("price"));
         JSONObject seller=o.optJSONObject("seller"),spec=currentSpecification(o.opt("priceSpecification"));
         Matcher title=Pattern.compile("<title[^>]*>([\\s\\S]*?)</title>",Pattern.CASE_INSENSITIVE).matcher(page);
         String name=decoded(first(p.optString("name"),meta.get("og:title"),meta.get("twitter:title"),title.find()?title.group(1):""));
@@ -265,11 +344,14 @@ final class ProductImporter {
         Object price=JSONObject.NULL;try{double v=Double.parseDouble(raw.replace(",",""));if(Double.isFinite(v)&&v>=0)price=v;}catch(Exception ignored){}
         String img="";Object image=p.opt("image");if(image instanceof JSONArray)image=((JSONArray)image).opt(0);if(image instanceof JSONObject)image=((JSONObject)image).optString("url");if(image instanceof String)img=(String)image;
         img=first(img,meta.get("og:image"));try{img=img.isEmpty()?"":new URL(url,img).toString();if(!img.startsWith("https://"))img="";}catch(Exception e){img="";}
-        String warning=(price==JSONObject.NULL?"Price could not be detected. ":"")+(currency.isEmpty()&&price!=JSONObject.NULL?"Confirm the currency. ":"")+(o.has("lowPrice")&&!o.has("price")?"Lowest listed price detected; check the variant. ":"")+"Review all imported details.";
+        if(repcoConflict)price=JSONObject.NULL;
+        String warning=(repcoConflict?"Conflicting Repco prices; check the product page. ":"")+(price==JSONObject.NULL?"Price could not be detected. ":"")+(currency.isEmpty()&&price!=JSONObject.NULL?"Confirm the currency. ":"")+(o.has("lowPrice")&&!o.has("price")?"Lowest listed price detected; check the variant. ":"")+"Review all imported details.";
         boolean refreshSafe=price!=JSONObject.NULL&&!currencyConflict&&!currency.isEmpty()&&!(o.has("lowPrice")&&!o.has("price"))&&(!(offers instanceof JSONArray)||((JSONArray)offers).length()==1)&&(!p.optString("name").isEmpty()||meta.containsKey("product:price:amount")||meta.containsKey("og:price:amount"));
         JSONObject club=!retailer.isEmpty()&&refreshSafe?bcfClub(o.opt("priceSpecification"),bcf(url)?bcfPriceArea(page,name):null,currency,price instanceof Number?((Number)price).doubleValue():null):new JSONObject().put("safe",false).put("price",JSONObject.NULL);
+        if(repco!=null&&refreshSafe)club=repcoClub(o.opt("priceSpecification"),repco.getString("area"),currency,((Number)price).doubleValue());
         boolean retailReliable=refreshSafe&&price instanceof Number&&(!o.has("priceSpecification")||o.opt("priceSpecification") instanceof JSONObject||o.opt("priceSpecification") instanceof JSONArray)&&(!usingSpec||spec!=null);
         JSONObject retail=retailPrice(o.opt("priceSpecification"),meta,currency,price instanceof Number?((Number)price).doubleValue():0,retailReliable);
+        if(repco!=null&&refreshSafe)retail=new JSONObject().put("safe",true).put("price",repco.opt("retailPrice"));
         return new JSONObject().put("refreshSafe",refreshSafe).put("retailPriceSafe",retail.getBoolean("safe")).put("clubPriceSafe",club.getBoolean("safe")).put("item",new JSONObject().put("retailPrice",retail.opt("price")).put("clubPrice",club.opt("price")).put("name",name).put("shop",shop).put("price",price).put("currency",currency.isEmpty()?"AUD":currency.toUpperCase(Locale.ROOT)).put("qty",1).put("url",url.toString()).put("image",img)).put("warning",warning);
     }
 }
